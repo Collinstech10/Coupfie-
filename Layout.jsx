@@ -1,18 +1,40 @@
+import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Heart, LogOut } from "lucide-react";
+import { Heart, LogOut, PhoneCall } from "lucide-react";
 import BottomNav from "./BottomNav";
 import { useStore } from "./useStore";
+import { requireSupabase } from "./supabase";
 
 export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const couple = useStore(s => s.couple);
+  const couple = useStore(s => s.couple || {});
+  const user = useStore(s => s.user);
+  const coupleId = useStore(s => s.coupleId);
   const signOut = useStore(s => s.signOut);
+  const [incoming, setIncoming] = useState(null);
   const noNav = ["/", "/welcome", "/onboarding", "/invite"].includes(location.pathname);
+
+  useEffect(() => {
+    if (!coupleId || !user?.id) return;
+    const db = requireSupabase();
+    let alive = true;
+    const showIfIncoming = row => {
+      if (alive && row?.callee_id === user.id && row?.status === "ringing") setIncoming(row);
+    };
+    db.from("call_sessions").select("id, caller_id, callee_id, status, created_at").eq("couple_id", coupleId).eq("callee_id", user.id).eq("status", "ringing").order("created_at", { ascending: false }).limit(1).maybeSingle().then(({ data }) => showIfIncoming(data));
+    const channel = db.channel(`incoming-calls-${user.id}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "call_sessions", filter: `couple_id=eq.${coupleId}` }, payload => showIfIncoming(payload.new)).subscribe();
+    return () => { alive = false; db.removeChannel(channel); };
+  }, [coupleId, user?.id]);
 
   async function logout() {
     await signOut();
     navigate("/welcome", { replace: true });
+  }
+
+  async function dismissCall() {
+    if (incoming?.id) await requireSupabase().from("call_sessions").update({ status: "declined", ended_at: new Date().toISOString() }).eq("id", incoming.id);
+    setIncoming(null);
   }
 
   return (
@@ -21,6 +43,7 @@ export default function Layout() {
         <div className="brand-mark"><Heart size={18} fill="currentColor" /><span>coupfie</span></div>
         {!noNav && <div className="topbar-actions"><span className="layout-couple">{couple.nameA && couple.nameB ? `${couple.nameA} & ${couple.nameB}` : "Your space"}</span><button className="logout-button" type="button" onClick={logout} title="Log out"><LogOut size={17} /><span>Log out</span></button></div>}
       </header>
+      {incoming && <div class="incoming-call"><PhoneCall size={19} /><span><b>Incoming Coupfie call</b><small>Your partner is calling you.</small></span><button onClick={() => { const id = incoming.id; setIncoming(null); navigate(`/call?callId=${id}`); }}>Answer</button><button className="incoming-decline" onClick={dismissCall} aria-label="Decline call">Decline</button></div>}
       <main className="page"><Outlet /></main>
       {!noNav && <BottomNav />}
     </div>

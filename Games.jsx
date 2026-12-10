@@ -1,2 +1,22 @@
-import { Link } from "react-router-dom";import { ArrowUpRight,Gamepad2 } from "lucide-react";import { games } from "../data/games";import { useStore } from "../store/useStore";
-export default function Games(){const played=useStore(s=>s.games.played);return <div className="screen-page"><div className="eyebrow">PLAY A LITTLE</div><h1>Fun looks better<br/><em>with two.</em></h1><p className="muted">Tiny games, big laughs. Pick something and see where it goes.</p><div className="game-list">{games.map((g,i)=><Link to={`/games/${g.id}`} className={`game-card game-${i}`} key={g.id}><div className="game-emoji">{g.emoji}</div><div className="game-info"><b>{g.title}</b><small>{g.description}</small><span>{played.includes(g.id)?"PLAY AGAIN":"5 QUICK ROUNDS"}</span></div><ArrowUpRight/></Link>)}</div><div className="demo-note"><Gamepad2 size={17}/> All games use pretend partner answers in this demo.</div></div>}
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Gamepad2, UsersRound } from "lucide-react";
+import { games } from "./games";
+
+export default function Games() {
+  return (
+    <div className="screen-page games-page">
+      <div className="eyebrow">PLAY A LITTLE</div>
+      <h1>Fun looks better<br /><em>with two.</em></h1>
+      <p className="muted">Choose a game, answer each prompt, and see your partner’s real answers when they join.</p>
+      <div className="games-live-note"><UsersRound size={17} /><span>Answers sync between your paired accounts.</span></div>
+      <div className="game-list">
+        {games.map((game, index) => <Link to={`/games/${game.id}`} className={`game-card game-${index}`} key={game.id}>
+          <div className="game-emoji">{game.emoji}</div>
+          <div className="game-info"><b>{game.title}</b><small>{game.description}</small><span>{game.questions.length} QUESTIONS · PLAY TOGETHER</span></div>
+          <ArrowUpRight />
+        </Link>)}
+      </div>
+      {!games.length && <div className="memory-empty"><Gamepad2 size={24} /><b>Games are getting ready</b><span>Check back soon for something fun to play together.</span></div>}
+    </div>
+  );
+}

@@ -8,6 +8,8 @@ import "./auth-polish.css";
 import "./shared-app.css";
 import "./call.css";
 import "./page-polish.css";
+import "./pair-polish.css";
+import "./games-secrets.css";
 
 registerSW({ immediate: true });
 ReactDOM.createRoot(document.getElementById("root")).render(

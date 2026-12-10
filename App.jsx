@@ -12,6 +12,7 @@ import GamePlay from "./GamePlay";
 import Memories from "./Memories";
 import Location from "./Location";
 import Settings from "./Settings";
+import Secrets from "./Secrets";
 
 export default function App() {
   return <AuthGate><BrowserRouter><Routes>
@@ -26,6 +27,7 @@ export default function App() {
       <Route path="/games" element={<Games />} />
       <Route path="/games/:id" element={<GamePlay />} />
       <Route path="/memories" element={<Memories />} />
+      <Route path="/secrets" element={<Secrets />} />
       <Route path="/location" element={<Location />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="*" element={<Navigate to="/welcome" replace />} />

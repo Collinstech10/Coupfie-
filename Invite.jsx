@@ -26,7 +26,7 @@ export default function Invite() {
     field.select();
     const didCopy = document.execCommand("copy");
     document.body.removeChild(field);
-    if (!didCopy) throw new Error("Copy is not available in this browser.");
+    if (!didCopy) throw new Error("Copy unavailable");
   }
 
   async function copyCode() {
@@ -74,10 +74,15 @@ export default function Invite() {
           <span id="invite-code-title">YOUR COUPLE CODE</span>
           <span className="invite-private-label"><LockKeyhole size={13} /> PRIVATE INVITE</span>
         </div>
-        <p className="invite-instructions">Share this code with your partner. They can create an account, choose <strong>Join with a code</strong>, and enter it.</p>
+
+        <p className="invite-instructions">
+          Share this code with your partner. They can create an account, choose <strong>Join with a code</strong>, and enter it.
+        </p>
+
         <div className="invite-code-display" aria-label={hasCode ? `Couple code ${code}` : "Couple code loading"}>
           {hasCode ? code : "------"}
         </div>
+
         <div className="invite-actions">
           <button type="button" className="invite-copy-button" onClick={copyCode} disabled={!hasCode}>
             {copied ? <Check size={18} /> : <Copy size={18} />}
@@ -87,12 +92,18 @@ export default function Invite() {
             <Share2 size={18} /> Share invite
           </button>
         </div>
-        <div className="invite-feedback" role="status" aria-live="polite">{message || "Only share this code with the person you want to pair with."}</div>
+
+        <div className="invite-feedback" role="status" aria-live="polite">
+          {message || "Only share this code with the person you want to pair with."}
+        </div>
       </section>
 
       <div className="invite-security-card">
         <div className="invite-security-icon"><UsersRound size={19} /></div>
-        <div><strong>Made for just the two of you</strong><p>The code pairs one partner. Your messages and memories stay private to your couple.</p></div>
+        <div>
+          <strong>Made for just the two of you</strong>
+          <p>The code pairs one partner. Your messages and memories stay private to your couple.</p>
+        </div>
       </div>
 
       <button className="btn btn-primary btn-wide invite-continue" onClick={() => navigate("/home")}>

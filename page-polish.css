@@ -1,0 +1,45 @@
+/* Consistent responsive polish for the shared app screens. */
+.page{min-width:0;width:100%;}
+.screen-page{width:100%;min-width:0;padding:clamp(16px,3.5vw,28px) 0 calc(24px + env(safe-area-inset-bottom));}
+.screen-page h1{max-width:100%;font-size:clamp(30px,7vw,42px);line-height:1.12;letter-spacing:-.035em;overflow-wrap:anywhere;}
+.screen-page .muted{color:#8b7b84;line-height:1.65;}
+.eyebrow{color:#bd7780;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;}
+
+/* Memory library */
+.memory-filters{display:flex;gap:8px;max-width:100%;margin:22px 0;overflow-x:auto;padding:2px 1px 8px;scrollbar-width:none;}
+.memory-filters::-webkit-scrollbar{display:none;}
+.memory-filters button{flex:0 0 auto;min-height:36px;padding:0 15px;border:1px solid #eee3e1;border-radius:999px;background:#fff;color:#806e79;font-size:13px;font-weight:700;transition:background .18s,border-color .18s,color .18s,transform .18s;}
+.memory-filters button:hover{transform:translateY(-1px);border-color:#e8c5c6;}
+.memory-filters button.active{border-color:#e96370;background:#e96370;color:white;box-shadow:0 5px 14px #e9637030;}
+.memory-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:16px;align-items:start;}
+.memory-card{min-width:0;overflow:hidden;border:1px solid #f0e7e2;border-radius:20px;background:#fff;box-shadow:0 8px 26px #49333a0a;transition:transform .2s,box-shadow .2s;}
+.memory-card:hover{transform:translateY(-3px);box-shadow:0 14px 32px #49333a14;}
+.memory-card>img,.memory-placeholder{display:block;width:100%;height:clamp(160px,35vw,220px);object-fit:cover;background:#f9e9e6;}
+.memory-placeholder{display:grid;place-items:center;color:#e48c91;background:radial-gradient(circle at 30% 25%,#fff5ed,#f8e2df 72%);}
+.memory-placeholder svg{width:38px;height:38px;opacity:.8;}
+.memory-card>div:last-child{padding:16px 17px 18px;}
+.memory-card>div:last-child>span{display:block;color:#a38e97;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;}
+.memory-card h3{margin:8px 0 6px;color:#3d2c3e;font-family:Nunito,"DM Sans",sans-serif;font-size:19px;line-height:1.25;overflow-wrap:anywhere;}
+.memory-card p{margin:0;color:#786873;font-size:13px;line-height:1.6;overflow-wrap:anywhere;}
+.memory-empty{display:flex;min-height:220px;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px 20px;border:1px dashed #e9d8d4;border-radius:22px;background:#fffaf7;color:#9a7e89;text-align:center;}
+.memory-empty svg{color:#e4878c;}
+.memory-empty b{color:#513f4c;font-family:Nunito,"DM Sans",sans-serif;font-size:17px;}
+.memory-empty span{max-width:280px;font-size:13px;line-height:1.55;}
+.round-add{flex:0 0 auto;box-shadow:0 7px 18px #ff6b6b32;}
+.modal-backdrop{position:fixed;z-index:100;inset:0;display:grid;place-items:center;overflow-y:auto;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));background:#24172280;backdrop-filter:blur(5px);}
+.memory-modal{position:relative;width:min(100%,480px);max-height:min(88dvh,760px);overflow-y:auto;padding:clamp(24px,6vw,36px);border:1px solid #f2e7e2;border-radius:24px;background:#fffaf7;box-shadow:0 25px 80px #21151c45;}
+.memory-modal h2{max-width:350px;margin:9px 36px 22px 0;color:#3d2c3e;font-family:Nunito,"DM Sans",sans-serif;font-size:clamp(23px,6vw,30px);line-height:1.2;}
+.memory-modal label{display:block;margin:16px 0;color:#574653;font-size:13px;font-weight:700;}
+.memory-modal label span{color:#9c8991;font-weight:400;}
+.memory-modal input,.memory-modal textarea{display:block;width:100%;min-height:46px;margin-top:7px;padding:12px 13px;border:1px solid #eaded9;border-radius:12px;outline:none;background:white;color:#3d2c3e;font-size:14px;}
+.memory-modal textarea{min-height:100px;resize:vertical;}
+.memory-modal input:focus,.memory-modal textarea:focus{border-color:#e9898e;box-shadow:0 0 0 3px #e9898e20;}
+.modal-close{position:absolute;top:17px;right:17px;display:grid;width:36px;height:36px;place-items:center;border:0;border-radius:50%;background:#f5eae7;color:#755e6b;}
+.modal-close svg{width:18px;height:18px;}
+
+@media(max-width:480px){
+  .screen-page{padding-top:18px;}
+  .memory-grid{grid-template-columns:1fr;gap:13px;}
+  .memory-card>img,.memory-placeholder{height:clamp(190px,58vw,280px);}
+  .memory-modal{border-radius:20px;}
+}

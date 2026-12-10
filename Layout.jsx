@@ -43,7 +43,7 @@ export default function Layout() {
         <div className="brand-mark"><Heart size={18} fill="currentColor" /><span>coupfie</span></div>
         {!noNav && <div className="topbar-actions"><span className="layout-couple">{couple.nameA && couple.nameB ? `${couple.nameA} & ${couple.nameB}` : "Your space"}</span><button className="logout-button" type="button" onClick={logout} title="Log out"><LogOut size={17} /><span>Log out</span></button></div>}
       </header>
-      {incoming && <div class="incoming-call"><PhoneCall size={19} /><span><b>Incoming Coupfie call</b><small>Your partner is calling you.</small></span><button onClick={() => { const id = incoming.id; setIncoming(null); navigate(`/call?callId=${id}`); }}>Answer</button><button className="incoming-decline" onClick={dismissCall} aria-label="Decline call">Decline</button></div>}
+      {incoming && <div className="incoming-call"><PhoneCall size={19} /><span><b>Incoming Coupfie call</b><small>Your partner is calling you.</small></span><button onClick={() => { const id = incoming.id; setIncoming(null); navigate(`/call?callId=${id}`); }}>Answer</button><button className="incoming-decline" onClick={dismissCall} aria-label="Decline call">Decline</button></div>}
       <main className="page"><Outlet /></main>
       {!noNav && <BottomNav />}
     </div>

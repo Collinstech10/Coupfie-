@@ -7,6 +7,7 @@ import "./auth.css";
 import "./auth-polish.css";
 import "./shared-app.css";
 import "./call.css";
+import "./page-polish.css";
 
 registerSW({ immediate: true });
 ReactDOM.createRoot(document.getElementById("root")).render(

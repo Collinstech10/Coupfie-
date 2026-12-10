@@ -1,2 +1,101 @@
-import { useEffect,useState } from "react";import { useNavigate } from "react-router-dom";import { Mic,MicOff,PhoneOff,Video,VideoOff } from "lucide-react";import { useStore } from "../store/useStore";
-export default function Call(){const nav=useNavigate(),user=useStore(s=>s.currentUser),c=useStore(s=>s.couple);const [connected,setConnected]=useState(false),[muted,setMuted]=useState(false),[video,setVideo]=useState(true),[seconds,setSeconds]=useState(0);useEffect(()=>{const t=setTimeout(()=>setConnected(true),2200);return()=>clearTimeout(t)},[]);useEffect(()=>{if(!connected)return;const t=setInterval(()=>setSeconds(s=>s+1),1000);return()=>clearInterval(t)},[connected]);const name=user==="A"?c.nameB:c.nameA;return <div className="call-screen"><div className="call-top"><span>COUPFIE CALL</span><span className="call-secure">● DEMO SESSION</span></div><div className="call-person"><div className="call-glow"/><div className="call-avatar">{user==="A"?c.avatarB:c.avatarA}</div><h2>{connected?name:`Calling ${name}…`}</h2><p>{connected?`${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")} · Connected`:"Waiting for them to pick up"}</p>{!connected&&<div className="call-rings"/>}</div><div className="call-note">This is a simulated call screen. No microphone or camera is used.</div><div className="call-controls"><button onClick={()=>setMuted(!muted)} className={muted?"control-active":""}>{muted?<MicOff/>:<Mic/>}</button><button onClick={()=>setVideo(!video)} className={!video?"control-active":""}>{video?<Video/>:<VideoOff/>}</button><button className="hangup" onClick={()=>nav("/home")}><PhoneOff/></button></div></div>}
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
+import { useStore } from "./useStore";
+import { requireSupabase } from "./supabase";
+
+export default function Call() {
+  const navigate = useNavigate();
+  const user = useStore(s => s.user);
+  const coupleId = useStore(s => s.coupleId);
+  const couple = useStore(s => s.couple);
+  const ownerId = useStore(s => s.coupleOwnerId);
+  const [connected, setConnected] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [videoOn, setVideoOn] = useState(true);
+  const [seconds, setSeconds] = useState(0);
+  const [status, setStatus] = useState("Preparing secure call…");
+  const [error, setError] = useState("");
+  const localVideo = useRef(null);
+  const remoteVideo = useRef(null);
+  const peer = useRef(null);
+  const stream = useRef(null);
+  const channel = useRef(null);
+
+  useEffect(() => {
+    if (!coupleId) { setError("Pair your account before calling."); return; }
+    let disposed = false;
+    const db = requireSupabase();
+
+    async function start() {
+      try {
+        stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        if (disposed) { stream.current.getTracks().forEach(track => track.stop()); return; }
+        if (localVideo.current) localVideo.current.srcObject = stream.current;
+
+        peer.current = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        stream.current.getTracks().forEach(track => peer.current.addTrack(track, stream.current));
+        peer.current.ontrack = event => { if (remoteVideo.current) remoteVideo.current.srcObject = event.streams[0]; setConnected(true); setStatus("Connected"); };
+        peer.current.onicecandidate = async event => {
+          if (event.candidate) await db.from("call_signals").insert({ couple_id: coupleId, sender_id: user.id, kind: "candidate", payload: event.candidate.toJSON() });
+        };
+
+        channel.current = db.channel(`call-${coupleId}`)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `couple_id=eq.${coupleId}` }, async payload => {
+            const row = payload.new;
+            if (!row || row.sender_id === user.id) return;
+            if (row.kind === "offer") {
+              await peer.current.setRemoteDescription(row.payload);
+              const answer = await peer.current.createAnswer();
+              await peer.current.setLocalDescription(answer);
+              await db.from("call_signals").insert({ couple_id: coupleId, sender_id: user.id, kind: "answer", payload: answer });
+              setStatus("Connecting…");
+            } else if (row.kind === "answer") {
+              await peer.current.setRemoteDescription(row.payload);
+              setStatus("Connecting…");
+            } else if (row.kind === "candidate") {
+              await peer.current.addIceCandidate(row.payload);
+            }
+          }).subscribe();
+
+        const offer = await peer.current.createOffer();
+        await peer.current.setLocalDescription(offer);
+        await db.from("call_signals").insert({ couple_id: coupleId, sender_id: user.id, kind: "offer", payload: offer });
+        setStatus("Waiting for your partner…");
+      } catch (cause) { setError(cause.message || "Camera and microphone permission are required for a call."); }
+    }
+
+    start();
+    return () => {
+      disposed = true;
+      stream.current?.getTracks().forEach(track => track.stop());
+      peer.current?.close();
+      if (channel.current) db.removeChannel(channel.current);
+    };
+  }, [coupleId, user?.id]);
+
+  useEffect(() => {
+    if (!connected) return;
+    const timer = setInterval(() => setSeconds(value => value + 1), 1000);
+    return () => clearInterval(timer);
+  }, [connected]);
+
+  useEffect(() => {
+    stream.current?.getAudioTracks().forEach(track => { track.enabled = !muted; });
+  }, [muted]);
+
+  useEffect(() => {
+    stream.current?.getVideoTracks().forEach(track => { track.enabled = videoOn; });
+  }, [videoOn]);
+
+  const partnerName = user?.id === ownerId ? couple.nameB : couple.nameA;
+  function endCall() { navigate("/chat"); }
+
+  return (
+    <div className="real-call-page">
+      <div className="call-videos"><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></div>
+      <div className="call-overlay"><div><b>{partnerName || "Your partner"}</b><small>{error || status}{connected ? ` · ${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}` : ""}</small></div></div>
+      <div className="call-controls"><button className={muted ? "control-active" : ""} onClick={() => setMuted(value => !value)} aria-label="Toggle microphone">{muted ? <MicOff /> : <Mic />}</button><button className={!videoOn ? "control-active" : ""} onClick={() => setVideoOn(value => !value)} aria-label="Toggle camera">{videoOn ? <Video /> : <VideoOff />}</button><button className="hangup" onClick={endCall} aria-label="End call"><PhoneOff /></button></div>
+    </div>
+  );
+}

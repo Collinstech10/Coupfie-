@@ -23,10 +23,17 @@ export const useStore = create(persist((set, get) => ({
       get().subscribeSharedData();
     }
   },
-  signIn: async (email) => {
+  signUp: async (email, password, displayName) => {
     const db = requireSupabase();
-    const redirectTo = window.location.origin;
-    return db.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo } });
+    return db.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { display_name: displayName.trim() } }
+    });
+  },
+  signIn: async (email, password) => {
+    const db = requireSupabase();
+    return db.auth.signInWithPassword({ email: email.trim(), password });
   },
   signOut: async () => {
     const db = requireSupabase();
@@ -82,13 +89,9 @@ export const useStore = create(persist((set, get) => ({
     if (!text.trim()) return;
     const db = requireSupabase();
     const { coupleId, user } = get();
-    if (coupleId) {
-      await db.from("messages").insert({ couple_id: coupleId, sender_id: user.id, text: text.trim(), type });
-    } else {
-      set(s => ({ messages: [...s.messages, { id: crypto.randomUUID(), from: s.currentUser, text: text.trim(), at: new Date().toISOString(), type }] }));
-    }
+    if (coupleId) await db.from("messages").insert({ couple_id: coupleId, sender_id: user.id, text: text.trim(), type });
+    else set(s => ({ messages: [...s.messages, { id: crypto.randomUUID(), from: s.currentUser, text: text.trim(), at: new Date().toISOString(), type }] }));
   },
-  addMessage: message => set(s => ({ messages: [...s.messages, message] })),
   addMemory: async memory => {
     const db = requireSupabase();
     const { coupleId, user } = get();

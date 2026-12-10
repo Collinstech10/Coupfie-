@@ -1,2 +1,37 @@
-import { useMemo,useState } from "react";import { Plus, X, Camera, Heart } from "lucide-react";import { useStore } from "../store/useStore";
-export default function Memories(){const memories=useStore(s=>s.memories),add=useStore(s=>s.addMemory);const [filter,setFilter]=useState("All"),[open,setOpen]=useState(false),[title,setTitle]=useState(""),[note,setNote]=useState(""),[image,setImage]=useState("");const shown=useMemo(()=>memories.filter(m=>filter==="All"||(filter==="Photos"&&m.image)||(filter==="Milestones"&&m.type==="milestone")),[memories,filter]);function submit(e){e.preventDefault();if(!title.trim())return;add({title,note,image, type:image?"photo":"note"});setTitle("");setNote("");setImage("");setOpen(false)}return <div className="screen-page"><div className="eyebrow">YOUR STORY, KEPT CLOSE</div><div className="title-row"><div><h1>Little moments,<br/><em>forever yours.</em></h1><p className="muted">A scrapbook for the things you never want to forget.</p></div><button className="round-add" onClick={()=>setOpen(true)}><Plus/></button></div><div className="filter-row">{["All","Photos","Milestones"].map(f=><button className={filter===f?"filter active":"filter"} onClick={()=>setFilter(f)} key={f}>{f}</button>)}</div><div className="memory-list">{shown.map((m,i)=><article className="memory-card" key={m.id}>{m.image?<img src={m.image} alt={m.title}/>:<div className={`memory-art art-${i%3}`}>{m.type==="milestone"?"💍": "💌"}</div>}<div className="memory-content"><div className="memory-date">{new Date(m.at).toLocaleDateString(undefined,{month:"long",day:"numeric",year:"numeric"})}</div><h3>{m.title}</h3><p>{m.note}</p></div></article>)}</div>{!shown.length&&<div className="empty-state">Nothing here just yet. Add a moment worth keeping. 💗</div>}{open&&<div className="modal-backdrop" onClick={()=>setOpen(false)}><form className="modal-card" onSubmit={submit} onClick={e=>e.stopPropagation()}><button type="button" className="modal-close" onClick={()=>setOpen(false)}><X/></button><div className="eyebrow">SAVE THIS MOMENT</div><h2>A memory to keep.</h2><label>Title</label><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Our little adventure…" required/><label>What happened?</label><textarea value={note} onChange={e=>setNote(e.target.value)} placeholder="Write it down before you forget…"/><label className="upload-label"><Camera size={17}/> Add a photo<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){const r=new FileReader();r.onload=()=>setImage(r.result);r.readAsDataURL(f)}}}/></label>{image&&<img className="upload-preview" src={image} alt="Preview"/>}<button className="btn btn-primary btn-wide">Save memory <Heart size={16}/></button></form></div>}</div>}
+import { useMemo, useState } from "react";
+import { Plus, X, Camera, Heart } from "lucide-react";
+import { useStore } from "./useStore";
+
+export default function Memories() {
+  const memories = useStore(s => s.memories);
+  const add = useStore(s => s.addMemory);
+  const coupleId = useStore(s => s.coupleId);
+  const [filter, setFilter] = useState("All");
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
+  const [image, setImage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const filters = ["All", "Photo", "Note", "Milestone"];
+  const visible = useMemo(() => memories.filter(item => filter === "All" || item.type?.toLowerCase() === filter.toLowerCase()), [memories, filter]);
+
+  async function save(event) {
+    event.preventDefault(); setSaving(true); setError("");
+    try {
+      await add({ title: title.trim(), note: note.trim(), image: image.trim(), type: image.trim() ? "photo" : "note", at: new Date().toISOString().slice(0, 10) });
+      setTitle(""); setNote(""); setImage(""); setOpen(false);
+    } catch (cause) { setError(cause.message || "Could not save this memory."); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className="screen-page">
+      <div className="title-row"><div><div className="eyebrow">LITTLE MOMENTS, KEPT</div><h1>Your memories</h1></div><button className="round-add" onClick={() => { setOpen(true); setError(""); }} aria-label="Add memory"><Plus /></button></div>
+      <p className="muted">{coupleId ? "A shared collection, saved for both of you." : "Pair your accounts to share memories."}</p>
+      <div className="memory-filters">{filters.map(item => <button key={item} className={filter === item ? "active" : ""} onClick={() => setFilter(item)}>{item}</button>)}</div>
+      {visible.length ? <div className="memory-grid">{visible.map(item => <article className="memory-card" key={item.id}>{item.image ? <img src={item.image} alt={item.title} /> : <div className="memory-placeholder"><Heart fill="currentColor" /></div>}<div><span>{item.type || "Note"} · {item.at ? new Date(item.at).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}</div></article>)}</div> : <div className="memory-empty"><Camera size={24} /><b>No shared memories yet</b><span>Add the first little moment you want to keep.</span></div>}
+      {open && <div className="modal-backdrop" onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}><form className="memory-modal" onSubmit={save}><button type="button" className="modal-close" onClick={() => setOpen(false)} aria-label="Close"><X /></button><div className="eyebrow">SAVE A MOMENT</div><h2>A little something to remember</h2><label>Title<input required value={title} onChange={e => setTitle(e.target.value)} placeholder="Our lovely afternoon" /></label><label>Note<textarea value={note} onChange={e => setNote(e.target.value)} placeholder="What made it special?" /></label><label>Photo URL <span>(optional)</span><input type="url" value={image} onChange={e => setImage(e.target.value)} placeholder="https://…" /></label>{error && <div className="auth-error">{error}</div>}<button className="btn btn-primary btn-wide" disabled={saving}>{saving ? "Saving…" : "Save shared memory"}</button></form></div>}
+    </div>
+  );
+}

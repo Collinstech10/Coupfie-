@@ -1,2 +1,27 @@
-import { useEffect,useState } from "react";import { useNavigate } from "react-router-dom";import { Copy, Heart, Check } from "lucide-react";import { useStore } from "../store/useStore";
-export default function Invite(){const nav=useNavigate(),couple=useStore(s=>s.couple),joined=useStore(s=>s.setJoined),done=useStore(s=>s.setOnboarded);const [ready,setReady]=useState(false),[copied,setCopied]=useState(false);useEffect(()=>{const t=setTimeout(()=>setReady(true),2500);return()=>clearTimeout(t)},[]);const link="coupfie.app/invite/demo-love";return <div className="narrow-page center-page"><div className="invite-heart">💌</div><div className="step-label">02 / THE OTHER HALF</div><h1>Send a little<br/><em>hello, {couple.nameB}.</em></h1><p className="muted">This is a pretend invite for the prototype. No account or real message is sent.</p><div className="invite-link"><span>{link}</span><button onClick={()=>{navigator.clipboard?.writeText(link);setCopied(true)}}>{copied?<Check size={17}/>:<Copy size={17}/>}</button></div>{!ready?<div className="waiting"><span className="loader"/> Waiting for {couple.nameB} to join…</div>:<div className="joined"><span>💗</span><div><b>{couple.nameB} joined your space!</b><small>Your little world is ready.</small></div></div>}<button className="btn btn-primary btn-wide" onClick={()=>{joined();done();nav("/home")}}>{ready?"Enter our space":"Skip demo wait"} <Heart size={16} fill="currentColor"/></button></div>}
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Copy, Check, Heart, ArrowRight, UsersRound } from "lucide-react";
+import { useStore } from "./useStore";
+
+export default function Invite() {
+  const navigate = useNavigate();
+  const code = useStore(s => s.coupleCode);
+  const couple = useStore(s => s.couple);
+  const [copied, setCopied] = useState(false);
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(code || ""); setCopied(true); }
+    catch { setCopied(false); }
+  }
+  return (
+    <div className="screen-page invite-real-page">
+      <div className="pair-mark"><Heart size={20} fill="currentColor" /></div>
+      <div className="eyebrow">YOUR SHARED SPACE IS READY</div>
+      <h1>Invite your <em>person.</em></h1>
+      <p className="muted">Send this one-time code to {couple.nameB || "your partner"}. They create an account, choose “Join with a code,” and enter it.</p>
+      <div className="real-invite-code"><span>{code || "--------"}</span><button type="button" onClick={copyCode} aria-label="Copy invite code">{copied ? <Check size={19} /> : <Copy size={19} />}</button></div>
+      {copied && <div className="invite-copied">Code copied—send it privately to your partner.</div>}
+      <div className="invite-security"><UsersRound size={18} /><span>The code only pairs one partner. Your messages and memories are private to your couple.</span></div>
+      <button className="btn btn-primary btn-wide" onClick={() => navigate("/home")}>Continue to Coupfie <ArrowRight size={17} /></button>
+    </div>
+  );
+}

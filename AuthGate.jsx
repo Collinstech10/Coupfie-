@@ -22,35 +22,41 @@ export default function AuthGate({ children }) {
   const session = useStore(s => s.session);
 
   useEffect(() => {
-    initSupabase().finally(() => setLoading(false));
+    initSupabase().catch(() => {}).finally(() => setLoading(false));
     if (!supabase) return;
+
+    const hash = window.location.hash;
+    if (hash.includes("type=recovery")) {
+      setMode("reset");
+      setIsRecovery(true);
+    } else if (hash.includes("error_code=otp_expired") || hash.includes("error=access_denied")) {
+      setMode("forgot");
+      setError("That reset link has expired or is invalid. Request a new one below.");
+    }
 
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (event === "PASSWORD_RECOVERY") {
-        setIsRecovery(true);
         setMode("reset");
+        setIsRecovery(true);
+        setError("");
         setSuccess("");
       }
       useStore.getState().setAuth({ session: nextSession });
-      if (nextSession) initSupabase();
-    });
-
-    supabase.auth.getSession().then(({ data: sessionData }) => {
-      const hash = window.location.hash;
-      if (hash.includes("type=recovery") || hash.includes("error_code=otp_expired")) {
-        setMode("reset");
-        setIsRecovery(true);
-      }
-      if (hash.includes("error_code=otp_expired")) {
-        setError("This password reset link has expired or is invalid. Request a new one.");
-      }
-      if (sessionData.session && hash.includes("type=recovery")) {
-        setIsRecovery(true);
+      if (nextSession && event !== "PASSWORD_RECOVERY") {
+        initSupabase().catch(() => {});
       }
     });
 
     return () => data.subscription.unsubscribe();
   }, [initSupabase]);
+
+  const switchMode = nextMode => {
+    setMode(nextMode);
+    setError("");
+    setSuccess("");
+    setPassword("");
+    setConfirmPassword("");
+  };
 
   const submit = async event => {
     event.preventDefault();
@@ -59,7 +65,7 @@ export default function AuthGate({ children }) {
     setSuccess("");
 
     try {
-      if (mode === "reset-request") {
+      if (mode === "forgot") {
         const { error: resetError } = await resetPassword(email);
         if (resetError) throw resetError;
         setSuccess("If an account exists for that email, a password reset link has been sent.");
@@ -68,11 +74,11 @@ export default function AuthGate({ children }) {
         if (password !== confirmPassword) throw new Error("Passwords do not match");
         const { error: updateError } = await updatePassword(password);
         if (updateError) throw updateError;
-        setSuccess("Your password has been updated. You are now signed in.");
         setPassword("");
         setConfirmPassword("");
         setIsRecovery(false);
         window.history.replaceState({}, document.title, window.location.pathname);
+        setSuccess("Your password has been updated successfully.");
       } else if (mode === "signup") {
         if (!name.trim()) throw new Error("Enter your name");
         if (password.length < 6) throw new Error("Password must be at least 6 characters");
@@ -89,21 +95,14 @@ export default function AuthGate({ children }) {
     }
   };
 
-  const switchMode = nextMode => {
-    setMode(nextMode);
-    setError("");
-    setSuccess("");
-    setPassword("");
-    setConfirmPassword("");
-  };
-
   if (loading) return (
     <div className="auth-page"><div className="auth-card auth-loading"><div className="auth-brandmark"><Heart size={25} fill="currentColor" /></div><h1>Coupfie</h1><p>Opening your little world…</p></div></div>
   );
 
   if (!session || isRecovery) {
-    const isResetRequest = mode === "reset-request";
+    const isForgot = mode === "forgot";
     const isReset = mode === "reset";
+    const isSignup = mode === "signup";
 
     return (
       <main className="auth-page">
@@ -116,17 +115,17 @@ export default function AuthGate({ children }) {
 
           <div className="auth-panel">
             <form className="auth-card" onSubmit={submit}>
-              {!isResetRequest && !isReset && (
+              {!isForgot && !isReset && (
                 <div className="auth-tabs">
                   <button type="button" className={mode === "login" ? "active" : ""} onClick={() => switchMode("login")}>Log in</button>
-                  <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => switchMode("signup")}>Create account</button>
+                  <button type="button" className={isSignup ? "active" : ""} onClick={() => switchMode("signup")}>Create account</button>
                 </div>
               )}
 
-              <h2>{isResetRequest ? "Reset your password" : isReset ? "Choose a new password" : mode === "signup" ? "Create your account" : "Welcome back"}</h2>
-              <p className="auth-subtitle">{isResetRequest ? "Enter your email and we’ll send you a secure reset link." : isReset ? "Your new password must be at least 6 characters." : mode === "signup" ? "Create your private Coupfie space." : "Log in to return to your little world."}</p>
+              <h2>{isForgot ? "Reset your password" : isReset ? "Choose a new password" : isSignup ? "Create your account" : "Welcome back"}</h2>
+              <p className="auth-subtitle">{isForgot ? "Enter your email and we’ll send you a secure reset link." : isReset ? "Choose a new password for your account." : isSignup ? "Create your private Coupfie space." : "Log in to return to your little world."}</p>
 
-              {mode === "signup" && !isResetRequest && !isReset && (
+              {isSignup && !isForgot && !isReset && (
                 <label className="auth-field"><span>Your name</span><div className="auth-input-wrap"><UserRound size={18} /><input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" /></div></label>
               )}
 
@@ -134,29 +133,23 @@ export default function AuthGate({ children }) {
                 <label className="auth-field"><span>Email address</span><div className="auth-input-wrap"><Mail size={18} /><input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></div></label>
               )}
 
-              {(mode === "login" || mode === "signup" || isReset) && (
-                <label className="auth-field auth-password"><span>{isReset ? "New password" : "Password"}</span><div className="auth-input-wrap"><LockKeyhole size={18} /><input type="password" required minLength={6} autoComplete={isReset ? "new-password" : mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder={isReset ? "Enter a new password" : "Enter your password"} /></div></label>
+              {(!isForgot && !isReset || isReset) && (
+                <label className="auth-field auth-password"><span>{isReset ? "New password" : "Password"}</span><div className="auth-input-wrap"><LockKeyhole size={18} /><input type="password" required minLength={6} autoComplete={isReset || isSignup ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder={isReset ? "Enter a new password" : "Enter your password"} /></div></label>
               )}
 
               {isReset && (
                 <label className="auth-field auth-password"><span>Confirm password</span><div className="auth-input-wrap"><LockKeyhole size={18} /><input type="password" required minLength={6} autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Repeat your new password" /></div></label>
               )}
 
-              {mode === "login" && (
-                <button type="button" className="auth-text-button" onClick={() => switchMode("reset-request")}>Forgot password?</button>
-              )}
-
+              {mode === "login" && <button type="button" className="auth-text-button" onClick={() => switchMode("forgot")}>Forgot password?</button>}
               {error && <div className="auth-error" role="alert">{error}</div>}
               {success && <div className="auth-success" role="status">{success}</div>}
 
-              <button className="auth-submit" disabled={busy || (!isReset && !email.trim()) || (isReset && (!password || !confirmPassword)) || (!isResetRequest && !isReset && !password)}>
-                {busy ? "Please wait…" : isResetRequest ? "Send reset link" : isReset ? "Update password" : mode === "signup" ? "Create account" : "Log in"}<ArrowRight size={18} />
+              <button className="auth-submit" disabled={busy || (!isReset && !email.trim()) || (isReset && (!password || !confirmPassword)) || (!isForgot && !isReset && !password)}>
+                {busy ? "Please wait…" : isForgot ? "Send reset link" : isReset ? "Update password" : isSignup ? "Create account" : "Log in"}<ArrowRight size={18} />
               </button>
 
-              {(isResetRequest || isReset) && (
-                <button type="button" className="auth-back-button" onClick={() => { setIsRecovery(false); switchMode("login"); window.history.replaceState({}, document.title, window.location.pathname); }}>Back to log in</button>
-              )}
-
+              {(isForgot || isReset) && <button type="button" className="auth-back-button" onClick={() => { setIsRecovery(false); switchMode("login"); window.history.replaceState({}, document.title, window.location.pathname); }}>Back to log in</button>}
               <div className="auth-trust"><ShieldCheck size={15} /> Private by design · Secure account</div>
             </form>
           </div>

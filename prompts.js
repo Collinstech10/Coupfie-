@@ -1,0 +1,1 @@
+export const extraPrompts = ["What song reminds you of us?","What is something new you'd love us to learn together?","When do you feel closest to me?","What's one tradition we should start?","What does a perfect ordinary day together look like?"];

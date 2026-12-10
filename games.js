@@ -1,0 +1,6 @@
+export const games = [
+  {id:"wyr",title:"Would You Rather",emoji:"🤔",description:"Two choices. One very interesting conversation.",questions:["Would you rather relive our first date or preview our next holiday?","Would you rather cook together or order your favourite food?","Would you rather have a spontaneous road trip or a cosy night in?","Would you rather get a handwritten letter or a surprise visit?","Would you rather dance in the rain or watch the sunrise?"]},
+  {id:"truth",title:"Truth or Dare",emoji:"🔥",description:"A little honesty, a little courage.",questions:["What's one thing you were nervous to tell me?","What's a tiny thing I do that you secretly love?","Describe our relationship using a movie title.","What's one date idea you've always wanted to try?","What's your favourite thing about us?"]},
+  {id:"quiz",title:"Couple Quiz",emoji:"💞",description:"How well do you know each other?",questions:["What's my ultimate comfort food?","What is my dream travel destination?","What always makes me laugh?","Am I more of a morning or night person?","What's my ideal weekend?"]},
+  {id:"this",title:"This or That",emoji:"⚡",description:"Quick picks. No overthinking allowed.",questions:["Beach 🏖️ or mountains 🏔️?","Texts 💬 or calls 📞?","Sweet 🍰 or savoury 🍟?","Early bird 🌞 or night owl 🌙?","Big party 🎉 or quiet date 🕯️?"]}
+];

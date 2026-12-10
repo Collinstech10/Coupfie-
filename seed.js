@@ -1,7 +1,7 @@
 export const createSeed = () => ({
   currentUser: "A",
   onboarded: false,
-  couple: { nameA: "Alex", nameB: "Sam", avatarA: "🥰", avatarB: "💗", createdAt: "2026-09-14T10:00:00", joined: true },
+  couple: { nameA: "Alex", nameB: "Sam", avatarA: "🥰", avatarB: "💗", createdAt: new Date().toISOString(), joined: true },
   messages: [
     {id:"m1",from:"A",text:"Hey love ❤️",at:"2026-12-10T09:00:00",type:"text"},
     {id:"m2",from:"B",text:"Heyyy, missed you 🥺",at:"2026-12-10T09:02:00",type:"text"},
@@ -10,11 +10,7 @@ export const createSeed = () => ({
     {id:"m5",from:"A",text:"When are we having our next date?",at:"2026-12-10T09:05:00",type:"text"},
     {id:"m6",from:"B",text:"Anytime with you is perfect. 💕",at:"2026-12-10T09:06:00",type:"text"}
   ],
-  memories: [
-    {id:"mem1",title:"Our first adventure",note:"One of those days I'll never forget.",image:"https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=900",at:"2026-11-19",type:"photo"},
-    {id:"mem2",title:"Our anniversary ❤️",note:"Another chapter of our story.",image:"",at:"2026-11-19",type:"milestone"},
-    {id:"mem3",title:"A little reminder",note:"You make ordinary days feel special.",image:"",at:"2026-10-22",type:"note"}
-  ],
+  memories: [],
   prompts: [
     {id:"p1",question:"What was your first impression of me?",answerA:"Someone I wanted to know better.",answerB:"",date:"2026-12-10"},
     {id:"p2",question:"What's your favourite memory of us?",answerA:"Our first adventure.",answerB:"That unexpected evening together.",date:"2026-12-09"},

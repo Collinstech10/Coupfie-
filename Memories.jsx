@@ -15,6 +15,7 @@ export default function Memories() {
   const [mediaFile, setMediaFile] = useState(null);
   const [mediaPreview, setMediaPreview] = useState("");
   const [mediaUrls, setMediaUrls] = useState({});
+  const [viewer, setViewer] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const filters = ["All", "Photo", "Video", "Note", "Milestone"];
@@ -99,9 +100,13 @@ export default function Memories() {
       {visible.length ? <div className="memory-grid">{visible.map(item => {
         const mediaUrl = mediaUrls[item.id] || (/^(data:|https?:|blob:)/.test(item.image || "") ? item.image : "");
         const isVideo = item.media_type?.startsWith("video/") || item.type?.toLowerCase() === "video";
-        return <article className="memory-card" key={item.id}>{mediaUrl ? isVideo ? <video className="memory-media" src={mediaUrl} controls playsInline preload="metadata" /> : <img src={mediaUrl} alt={item.title} /> : <div className="memory-placeholder">{isVideo ? <Video /> : <Heart fill="currentColor" />}</div>}<div><span>{item.type || "Note"} · {item.at ? new Date(`${item.at}T12:00:00`).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}{mediaUrl && <button type="button" className="memory-download" onClick={() => downloadMedia(item)}><Download size={15} /> Download</button>}</div></article>;
+        return <article className="memory-card" key={item.id}>
+          {mediaUrl ? isVideo ? <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><video className="memory-media" src={mediaUrl} muted playsInline preload="metadata" /></button> : <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><img src={mediaUrl} alt={item.title} /></button> : <div className="memory-placeholder">{isVideo ? <Video /> : <Heart fill="currentColor" />}</div>}
+          <div><span>{item.type || "Note"} · {item.at ? new Date(`${item.at}T12:00:00`).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}{mediaUrl && <button type="button" className="memory-download" onClick={() => downloadMedia(item)}><Download size={15} /> Download</button>}</div>
+        </article>;
       })}</div> : <div className="memory-empty"><Camera size={24} /><b>No shared memories yet</b><span>Add the first photo, video, or note you want to keep.</span></div>}
       {open && <div className="modal-backdrop" onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}><form className="memory-modal" onSubmit={save}><button type="button" className="modal-close" onClick={() => setOpen(false)} aria-label="Close"><X /></button><div className="eyebrow">SAVE A MOMENT</div><h2>A little something to remember</h2><label>Title<input required value={title} onChange={e => setTitle(e.target.value)} placeholder="Our lovely afternoon" /></label><label>Note<textarea value={note} onChange={e => setNote(e.target.value)} placeholder="What made it special?" /></label><label>Photo or video <span>(optional, up to 25 MB)</span><input type="file" accept="image/*,video/*" onChange={chooseMedia} /></label>{mediaPreview && (mediaFile?.type.startsWith("video/") ? <video className="memory-photo-preview" src={mediaPreview} controls playsInline /> : <img className="memory-photo-preview" src={mediaPreview} alt="Selected memory preview" />)}{error && <div className="auth-error" role="alert">{error}</div>}<button className="btn btn-primary btn-wide" disabled={saving}>{saving ? "Saving…" : "Save shared memory"}</button></form></div>}
+      {viewer && <div className="memory-viewer-backdrop" role="dialog" aria-modal="true" aria-label={viewer.item.title} onClick={event => { if (event.target === event.currentTarget) setViewer(null); }}><div className="memory-viewer"><button type="button" className="memory-viewer-close" onClick={() => setViewer(null)} aria-label="Close viewer"><X /></button>{viewer.isVideo ? <video src={viewer.url} controls autoPlay playsInline /> : <img src={viewer.url} alt={viewer.item.title} />}<div className="memory-viewer-caption"><div><span>{viewer.item.type || "Memory"}</span><h2>{viewer.item.title}</h2>{viewer.item.note && <p>{viewer.item.note}</p>}</div><button type="button" className="memory-download" onClick={() => downloadMedia(viewer.item)}><Download size={15} /> Download</button></div></div></div>}
     </div>
   );
 }

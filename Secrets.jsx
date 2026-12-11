@@ -37,6 +37,8 @@ export default function Secrets() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [confirmPasscode, setConfirmPasscode] = useState("");
+  const [settingUp, setSettingUp] = useState(false);
 
   async function loadSecrets(code = passcode) {
     if (!coupleId) return;
@@ -56,11 +58,16 @@ export default function Secrets() {
   async function unlock(event) {
     event.preventDefault();
     if (passcode.trim().length < 6) { setError("Choose a passcode with at least 6 characters."); return; }
+    if (settingUp && passcode.trim() !== confirmPasscode.trim()) {
+      setError("The passcodes do not match.");
+      return;
+    }
     setBusy(true); setError("");
     try {
       await loadSecrets(passcode.trim());
       setPasscode(passcode.trim());
       setUnlocked(true);
+      sessionStorage.setItem(`coupfie-secret-pin-${coupleId}`, passcode.trim());
     } catch {
       setError("That passcode could not open the saved secrets. Check it and try again.");
     } finally { setBusy(false); }
@@ -95,10 +102,33 @@ export default function Secrets() {
   function lockVault() {
     setUnlocked(false);
     setPasscode("");
+    setConfirmPasscode("");
     setDraft("");
     setSecrets([]);
     setError("");
+    sessionStorage.removeItem(`coupfie-secret-pin-${coupleId}`);
   }
+
+  useEffect(() => {
+    if (!coupleId) return;
+    let active = true;
+    requireSupabase().from("secret_messages")
+      .select("id", { count: "exact", head: true })
+      .eq("couple_id", coupleId)
+      .then(({ count, error }) => {
+        if (!active || error) return;
+        setSettingUp((count || 0) === 0);
+        const savedPin = sessionStorage.getItem(`coupfie-secret-pin-${coupleId}`);
+        if (savedPin) {
+          setPasscode(savedPin);
+          loadSecrets(savedPin).then(() => setUnlocked(true)).catch(() => {
+            sessionStorage.removeItem(`coupfie-secret-pin-${coupleId}`);
+            setPasscode("");
+          });
+        }
+      });
+    return () => { active = false; };
+  }, [coupleId]);
 
   useEffect(() => {
     if (!unlocked || !coupleId) return;
@@ -120,11 +150,13 @@ export default function Secrets() {
       <h1>Your secret <em>space.</em></h1>
       <p className="muted">Private notes for you and your person, protected with a passcode you share with each other.</p>
       {!unlocked ? <form className="secret-lock-card" onSubmit={unlock}>
-        <label htmlFor="secret-passcode">Enter or create your shared passcode</label>
-        <input id="secret-passcode" type="password" autoComplete="current-password" minLength={6} maxLength={128} value={passcode} onChange={event => setPasscode(event.target.value)} placeholder="At least 6 characters" required />
-        <small>Use the same passcode as your partner. It is never saved or sent to the server. If you forget it, saved notes cannot be recovered.</small>
+        <label htmlFor="secret-passcode">{settingUp ? "Create your shared passcode" : "Enter your shared passcode"}</label>
+        <input id="secret-passcode" type="password" autoComplete={settingUp ? "new-password" : "current-password"} minLength={6} maxLength={128} value={passcode} onChange={event => setPasscode(event.target.value)} placeholder="At least 6 characters" required />
+        {settingUp && <><label htmlFor="secret-passcode-confirm">Confirm passcode</label><input id="secret-passcode-confirm" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={confirmPasscode} onChange={event => setConfirmPasscode(event.target.value)} placeholder="Repeat the passcode" required /></>}
+        <small>{settingUp ? "This passcode is not sent by the app. Share it with your partner privately." : "Use the same passcode created by you and your partner."} It is never saved or sent to the server. If you forget it, saved notes cannot be recovered.</small>
+        {settingUp && <button type="button" className="secret-mode-button" onClick={() => setSettingUp(false)}>I already created a passcode</button>}
         {error && <div className="auth-error" role="alert">{error}</div>}
-        <button className="btn btn-primary btn-wide" disabled={busy}>{busy ? <><LoaderCircle size={17} className="spin" /> Checking…</> : <><Lock size={16} /> Unlock secret space</>}</button>
+        <button className="btn btn-primary btn-wide" disabled={busy}>{busy ? <><LoaderCircle size={17} className="spin" /> Checking…</> : <><Lock size={16} /> {settingUp ? "Create & unlock" : "Unlock secret space"}</>}</button>
       </form> : <>
         <div className="secret-vault-toolbar"><span><Lock size={15} /> Unlocked on this device</span><button type="button" onClick={lockVault}>Lock</button></div>
         <form className="secret-compose" onSubmit={sendSecret}>

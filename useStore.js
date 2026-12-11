@@ -64,7 +64,13 @@ export const useStore = create(persist((set, get) => ({
       coupleOwnerId: couple.owner_id,
       syncReady: true,
       onboarded: true,
-      couple: { ...s.couple, nameA: couple.name_a, nameB: couple.name_b, joined: Boolean(couple.partner_id) },
+      couple: {
+        ...s.couple,
+        nameA: couple.name_a,
+        nameB: couple.name_b,
+        joined: Boolean(couple.partner_id),
+        createdAt: couple.created_at
+      },
       messages: (messages || []).map(row => ({
         id: row.id,
         senderId: row.sender_id,

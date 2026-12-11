@@ -1,10 +1,19 @@
-import { useMemo,useState } from "react";import { Link } from "react-router-dom";import { ArrowUpRight,Heart,MessageCircle,Phone,Gamepad2,MapPin,Images,Sparkles } from "lucide-react";import { useStore } from "./useStore";
+import { useEffect, useMemo, useState } from "react";import { Link } from "react-router-dom";import { ArrowUpRight,Heart,MessageCircle,Phone,Gamepad2,MapPin,Images,Sparkles } from "lucide-react";import { useStore } from "./useStore";
 export default function Home(){
   const couple=useStore(s=>s.couple),prompts=useStore(s=>s.prompts),answer=useStore(s=>s.answerPrompt);
   const [value,setValue]=useState("");
+  const [today,setToday]=useState(()=>new Date());
+  useEffect(()=>{
+    const refresh=()=>setToday(new Date());
+    const timer=window.setInterval(refresh,60*1000);
+    window.addEventListener("focus",refresh);
+    return()=>{
+      window.clearInterval(timer);
+      window.removeEventListener("focus",refresh);
+    };
+  },[]);
   const p=prompts[0];
-  const createdAt=couple.createdAt ? new Date(couple.createdAt) : new Date();
-  const today=new Date();
+  const createdAt=couple.createdAt ? new Date(couple.createdAt) : today;
   const elapsed=Math.floor((Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-Date.UTC(createdAt.getFullYear(),createdAt.getMonth(),createdAt.getDate()))/86400000);
   const days=Math.max(1,elapsed+1);
   const dateLabel=today.toLocaleDateString([], { weekday:"long", month:"long", day:"numeric" }).toUpperCase();

@@ -424,3 +424,31 @@ button,input,textarea,select{border-radius:12px}
   .memory-viewer{height:min(90dvh,760px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)}
   .memory-viewer-caption{min-height:68px;max-height:22dvh;padding:10px 12px}
 }
+
+  /* Keep the message input and selected attachment above the floating tab bar. */
+  .chat-screen{padding-bottom:0}
+  .chat-screen .messages{padding-bottom:190px!important}
+  .chat-composer{
+    position:fixed!important;
+    z-index:19!important;
+    bottom:calc(96px + env(safe-area-inset-bottom))!important;
+    left:50%!important;
+    right:auto!important;
+    width:min(580px,calc(100vw - 36px))!important;
+    transform:translateX(-50%);
+  }
+  .chat-media-preview{
+    position:fixed!important;
+    z-index:19!important;
+    bottom:calc(160px + env(safe-area-inset-bottom))!important;
+    left:50%!important;
+    right:auto!important;
+    width:min(580px,calc(100vw - 36px))!important;
+    transform:translateX(-50%);
+  }
+  .chat-typing{flex:0 0 auto}
+  @media(max-width:480px){
+    .chat-screen .messages{padding-bottom:190px!important}
+    .chat-composer{bottom:calc(94px + env(safe-area-inset-bottom))!important;width:calc(100vw - 28px)!important}
+    .chat-media-preview{bottom:calc(158px + env(safe-area-inset-bottom))!important;width:calc(100vw - 28px)!important}
+  }

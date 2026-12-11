@@ -362,3 +362,34 @@ button,input,textarea,select{border-radius:12px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Keep every destination reachable on narrow and zoomed mobile viewports. */
+.bottom-nav{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  justify-content:stretch;
+  gap:0;
+  width:min(740px,calc(100vw - 16px))!important;
+  padding-right:5px;
+  padding-left:5px;
+  overflow:hidden;
+}
+.nav-item{
+  width:100%;
+  min-width:0!important;
+  min-height:50px;
+  flex:none;
+  gap:3px;
+  overflow:hidden;
+}
+.nav-item svg{width:20px;height:20px;flex:0 0 auto}
+.nav-item span{
+  display:block;
+  width:100%;
+  overflow:hidden;
+  font-size:clamp(7px,2.5vw,10px);
+  line-height:1.15;
+  text-align:center;
+  text-overflow:clip;
+  white-space:nowrap;
+}

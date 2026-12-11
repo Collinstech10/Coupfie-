@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Send, Phone, Smile, ArrowLeft, LoaderCircle, RefreshCw, Paperclip, Download, X, CheckCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "./useStore";
 import Avatar from "./Avatar";
 import { requireSupabase } from "./supabase";
+
+function getDayLabel(value) {
+  const date = new Date(value);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+}
 
 export default function Chat() {
   const messages = useStore(s => s.messages || []);
@@ -28,6 +38,9 @@ export default function Chat() {
   const typingTimer = useRef(null);
 
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => () => {
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
+  }, [mediaPreview]);
   useEffect(() => {
     if (coupleId && syncReady) refresh().catch(cause => setError(cause.message || "Could not load messages."));
   }, [coupleId, syncReady, refresh]);
@@ -120,17 +133,22 @@ export default function Chat() {
   async function downloadMedia(message) {
     const url = mediaUrls[message.id];
     if (!url) return;
-    const response = await fetch(url);
-    const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    const extension = (message.mediaType || "").split("/")[1]?.replace("jpeg", "jpg") || "jpg";
-    anchor.href = objectUrl;
-    anchor.download = `coupfie-${message.id}.${extension}`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(objectUrl);
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("The media download failed.");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const extension = (message.mediaType || "").split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+      anchor.href = objectUrl;
+      anchor.download = `coupfie-${message.id}.${extension}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (cause) {
+      setError(cause.message || "Could not download this attachment.");
+    }
   }
 
   function updateText(value) {
@@ -146,30 +164,36 @@ export default function Chat() {
   if (!coupleId) return <div className="screen-page chat-state"><h1>Your chat is waiting 💗</h1><p className="muted">Create a shared space or join your partner's invite code before sending messages.</p><Link className="btn btn-primary" to="/onboarding">Set up your space</Link></div>;
 
   const partnerName = user?.id === ownerId ? couple.nameB : couple.nameA;
+  let previousDay = "";
   return (
     <div className="chat-screen">
-      <div className="chat-heading"><Link to="/home" className="back-icon" aria-label="Back home"><ArrowLeft /></Link><Avatar emoji="💗" size="sm" /><div><b>{partnerName || "Your person"}</b><small>Private shared chat</small></div><Link to="/call?new=1" className="chat-call" aria-label="Start voice or video call"><Phone /></Link></div>
-      <div className="chat-date">YOUR CONVERSATION</div>
-      <div className="messages">
-        {messages.length === 0 && <div className="chat-empty">No messages yet. Send your person a little hello 💗</div>}
+      <header className="chat-heading"><Link to="/home" className="back-icon" aria-label="Back home"><ArrowLeft /></Link><Avatar emoji="💗" size="sm" /><div><b>{partnerName || "Your person"}</b><small>Just the two of you</small></div><Link to="/call?new=1" className="chat-call" aria-label="Start a voice or video call"><Phone /></Link></header>
+      <div className="messages" role="log" aria-label={`Conversation with ${partnerName || "your person"}`} aria-relevant="additions text">
+        {messages.length === 0 && <div className="chat-empty"><span className="chat-empty-heart">♡</span><b>Your conversation starts here</b><span>Send a hello, share a photo, or tell them something on your mind.</span></div>}
         {messages.map(message => {
           const url = mediaUrls[message.id];
           const isVideo = message.type === "video" || message.mediaType?.startsWith("video/");
-          return <div key={message.id} className={`message-row ${message.senderId === user?.id ? "mine" : "theirs"}`}>
-            <div className={`bubble ${url ? "bubble-media" : ""}`}>
-              {url && (isVideo ? <video src={url} controls playsInline preload="metadata" /> : <img src={url} alt={message.text || "Shared photo"} />)}
-              {message.text && <p>{message.text}</p>}
-              {url && <button type="button" className="chat-media-download" onClick={() => downloadMedia(message)}><Download size={13} /> Download</button>}
-              <small>{new Date(message.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}{message.senderId === user?.id && <CheckCheck className={message.readByPartner ? "chat-read-tick is-read" : "chat-read-tick"} size={14} aria-label={message.readByPartner ? "Seen" : "Sent"} />}</small>
+          const day = getDayLabel(message.at);
+          const showDay = day !== previousDay;
+          previousDay = day;
+          return <Fragment key={message.id}>
+            {showDay && <div className="chat-day-divider"><span>{day}</span></div>}
+            <div className={`message-row ${message.senderId === user?.id ? "mine" : "theirs"}`}>
+              <div className={`bubble ${url ? "bubble-media" : ""}`}>
+                {url && (isVideo ? <video src={url} controls playsInline preload="metadata" aria-label="Video from your person" /> : <img src={url} alt={message.text && message.text !== "Photo" ? message.text : "Shared photo"} />)}
+                {message.text && message.text !== "Photo" && message.text !== "Video" && <p>{message.text}</p>}
+                {url && <button type="button" className="chat-media-download" onClick={() => downloadMedia(message)}><Download size={13} /> Save {isVideo ? "video" : "photo"}</button>}
+                <small><time dateTime={message.at}>{new Date(message.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>{message.senderId === user?.id && <span className="chat-delivery-status"><CheckCheck className={message.readByPartner ? "chat-read-tick is-read" : "chat-read-tick"} size={14} aria-hidden="true" /><span>{message.readByPartner ? "Seen" : "Sent"}</span></span>}</small>
+              </div>
             </div>
-          </div>;
+          </Fragment>;
         })}
         <div ref={end} />
+        {partnerTyping && <div className="chat-typing" role="status"><span /><span /><span /><b>{partnerName || "Your person"} is typing…</b></div>}
       </div>
-      {partnerTyping && <div className="chat-typing" role="status"><span /><span /><span /><b>{partnerName || "Your person"} is typing</b></div>}
       {error && <div className="chat-error" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(""); refresh().catch(e => setError(e.message)); }} aria-label="Retry loading"><RefreshCw size={14} /></button></div>}
-      {mediaPreview && <div className="chat-media-preview">{mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} muted /> : <img src={mediaPreview} alt="Attachment preview" />}<button type="button" onClick={() => { setMediaFile(null); setMediaPreview(""); if (fileInput.current) fileInput.current.value = ""; }} aria-label="Remove attachment"><X size={15} /></button></div>}
-      <form className="chat-composer" onSubmit={submit}><input ref={fileInput} className="chat-file-input" type="file" accept="image/*,video/*" onChange={chooseMedia} /><button type="button" className="emoji-button" onClick={() => fileInput.current?.click()} aria-label="Attach photo or video"><Paperclip /></button><button type="button" className="emoji-button" onClick={() => setText(value => `${value} ❤️`)} aria-label="Add heart"><Smile /></button><input value={text} onChange={event => updateText(event.target.value)} placeholder={mediaFile ? "Add a caption…" : "Write something sweet…"} aria-label="Message" /><button className="send-button" disabled={(!text.trim() && !mediaFile) || busy} aria-label="Send message">{busy ? <LoaderCircle size={18} className="chat-spinner" /> : <Send size={18} />}</button></form>
+      {mediaPreview && <div className="chat-media-preview"><div>{mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} muted /> : <img src={mediaPreview} alt="Attachment preview" />}</div><span>{mediaFile?.name}</span><button type="button" onClick={() => { setMediaFile(null); setMediaPreview(""); if (fileInput.current) fileInput.current.value = ""; }} aria-label="Remove attachment"><X size={15} /></button></div>}
+      <form className="chat-composer" onSubmit={submit}><input ref={fileInput} className="chat-file-input" type="file" accept="image/*,video/*" onChange={chooseMedia} /><button type="button" className="emoji-button" onClick={() => fileInput.current?.click()} aria-label="Attach photo or video"><Paperclip /></button><button type="button" className="emoji-button" onClick={() => setText(value => `${value} ❤️`)} aria-label="Add heart"><Smile /></button><input value={text} maxLength={5000} onChange={event => updateText(event.target.value)} placeholder={mediaFile ? "Add a caption…" : "Write something sweet…"} aria-label="Message" /><button className="send-button" disabled={(!text.trim() && !mediaFile) || busy} aria-label={busy ? "Sending message" : "Send message"}>{busy ? <LoaderCircle size={18} className="chat-spinner" /> : <Send size={18} />}</button></form>
     </div>
   );
 }

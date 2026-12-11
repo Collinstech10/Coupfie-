@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Mail, LockKeyhole, Heart, ArrowRight, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { Mail, LockKeyhole, ArrowRight, ShieldCheck, Sparkles, UserRound, LoaderCircle } from "lucide-react";
 import { supabase } from "./supabase";
 import { useStore } from "./useStore";
+import LoadingScreen from "./LoadingScreen";
 
 export default function AuthGate({ children }) {
   const [loading, setLoading] = useState(true);
@@ -95,9 +96,7 @@ export default function AuthGate({ children }) {
     }
   };
 
-  if (loading) return (
-    <div className="auth-page"><div className="auth-card auth-loading"><div className="auth-brandmark"><Heart size={25} fill="currentColor" /></div><h1>Coupfie</h1><p>Opening your little world…</p></div></div>
-  );
+  if (loading) return <LoadingScreen title="Opening your little world" detail="Checking your private space…" />;
 
   if (!session || isRecovery) {
     const isForgot = mode === "forgot";
@@ -146,7 +145,7 @@ export default function AuthGate({ children }) {
               {success && <div className="auth-success" role="status">{success}</div>}
 
               <button className="auth-submit" disabled={busy || (!isReset && !email.trim()) || (isReset && (!password || !confirmPassword)) || (!isForgot && !isReset && !password)}>
-                {busy ? "Please wait…" : isForgot ? "Send reset link" : isReset ? "Update password" : isSignup ? "Create account" : "Log in"}<ArrowRight size={18} />
+                {busy ? <><LoaderCircle className="loading-inline-spinner" size={18} /> Please wait…</> : <>{isForgot ? "Send reset link" : isReset ? "Update password" : isSignup ? "Create account" : "Log in"}<ArrowRight size={18} /></>}
               </button>
 
               {(isForgot || isReset) && <button type="button" className="auth-back-button" onClick={() => { setIsRecovery(false); switchMode("login"); window.history.replaceState({}, document.title, window.location.pathname); }}>Back to log in</button>}

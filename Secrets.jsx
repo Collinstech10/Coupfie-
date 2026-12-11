@@ -163,7 +163,7 @@ export default function Secrets() {
           <label htmlFor="secret-draft">Write a private note</label>
           <textarea id="secret-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={3000} placeholder="A thought just for the two of you…" required />
           {error && <div className="auth-error" role="alert">{error}</div>}
-          <button className="btn btn-primary btn-wide" disabled={busy || !draft.trim()}>{busy ? "Encrypting and sending…" : <><Send size={16} /> Send encrypted secret</>}</button>
+          <button className="btn btn-primary btn-wide" disabled={busy || !draft.trim()}>{busy ? <><LoaderCircle size={17} className="spin" /> Encrypting and sending…</> : <><Send size={16} /> Send encrypted secret</>}</button>
         </form>
         <div className="secret-list-heading"><h2>Shared secrets</h2><button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh secrets"><RefreshCw size={16} className={refreshing ? "spin" : ""} /></button></div>
         {secrets.length ? <div className="secret-list">{secrets.map(item => <article className="secret-card" key={item.id}><div className="secret-card-meta"><Heart size={14} fill="currentColor" /><span>{item.senderId === user?.id ? "You" : "Your person"} · {new Date(item.createdAt).toLocaleString()}</span></div><p>{item.text}</p></article>)}</div> : <div className="memory-empty"><LockKeyhole size={23} /><b>No secrets yet</b><span>Send a note to start your private space.</span></div>}

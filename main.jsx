@@ -10,6 +10,7 @@ import "./call.css";
 import "./page-polish.css";
 import "./pair-polish.css";
 import "./games-secrets.css";
+import "./premium-ui.css";
 
 registerSW({ immediate: true });
 ReactDOM.createRoot(document.getElementById("root")).render(

@@ -118,14 +118,49 @@ export const useStore = create(persist((set, get) => ({
     const { coupleId, user } = get();
     if (!coupleId || !user) return;
     const db = requireSupabase();
-    const [{ data: messages }, { data: memories }] = await Promise.all([
+    const [{ data: messages, error: messagesError }, { data: memories, error: memoriesError }] = await Promise.all([
       db.from("messages").select("*").eq("couple_id", coupleId).order("created_at", { ascending: true }),
       db.from("memories").select("*").eq("couple_id", coupleId).order("created_at", { ascending: false })
     ]);
+    if (messagesError) throw messagesError;
+    if (memoriesError) throw memoriesError;
+    const messageIds = (messages || []).map(row => row.id);
+    let receipts = [];
+    if (messageIds.length) {
+      const { data, error } = await db.from("message_receipts").select("message_id, reader_id, read_at").in("message_id", messageIds);
+      if (error) throw error;
+      receipts = data || [];
+    }
     set({
-      messages: (messages || []).map(row => ({ id: row.id, senderId: row.sender_id, mine: row.sender_id === user.id, text: row.text, at: row.created_at, type: row.type || "text", mediaPath: row.media_path || "", mediaType: row.media_type || "" })),
+      messages: (messages || []).map(row => ({
+        id: row.id,
+        senderId: row.sender_id,
+        mine: row.sender_id === user.id,
+        text: row.text,
+        at: row.created_at,
+        type: row.type || "text",
+        mediaPath: row.media_path || "",
+        mediaType: row.media_type || "",
+        readByPartner: receipts.some(receipt => receipt.message_id === row.id && receipt.reader_id !== row.sender_id),
+        readByMe: receipts.some(receipt => receipt.message_id === row.id && receipt.reader_id === user.id)
+      })),
       memories: (memories || []).map(row => ({ ...row, at: row.at || row.created_at, image: row.image || "" }))
     });
+  },
+
+  markMessagesRead: async messageIds => {
+    const { user } = get();
+    if (!user || !messageIds?.length) return;
+    const db = requireSupabase();
+    const { data: existing, error: existingError } = await db.from("message_receipts")
+      .select("message_id").eq("reader_id", user.id).in("message_id", messageIds);
+    if (existingError) throw existingError;
+    const alreadyRead = new Set((existing || []).map(receipt => receipt.message_id));
+    const newReceipts = messageIds.filter(messageId => !alreadyRead.has(messageId))
+      .map(message_id => ({ message_id, reader_id: user.id }));
+    if (!newReceipts.length) return;
+    const { error } = await db.from("message_receipts").insert(newReceipts);
+    if (error) throw error;
   },
 
   sendMessage: async (text, type = "text") => {

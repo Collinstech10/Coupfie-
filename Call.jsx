@@ -11,11 +11,13 @@ export default function Call() {
   const coupleId = useStore(s => s.coupleId);
   const couple = useStore(s => s.couple || {});
   const ownerId = useStore(s => s.coupleOwnerId);
+  const mediaMode = params.get("media") === "audio" ? "audio" : "video";
   const [sessionId, setSessionId] = useState(params.get("callId"));
   const [status, setStatus] = useState("Ready to call");
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(false);
   const [videoOn, setVideoOn] = useState(true);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const localVideo = useRef(null);
   const remoteVideo = useRef(null);
@@ -39,43 +41,103 @@ export default function Call() {
       try {
         const { data: call, error: callError } = await db.from("call_sessions").select("*").eq("id", sessionId).single();
         if (callError) throw callError;
+        if (call.caller_id !== user.id && call.callee_id !== user.id) throw new Error("You are not a participant in this call.");
+        if (["ended", "declined"].includes(call.status)) throw new Error("This call has already ended.");
         role.current = call.caller_id === user.id ? "caller" : "callee";
-        if (role.current === "callee" && call.status === "ringing") await db.from("call_sessions").update({ status: "connecting" }).eq("id", sessionId);
+        if (role.current === "callee" && call.status === "ringing") {
+          const { error: updateError } = await db.from("call_sessions").update({ status: "connecting" }).eq("id", sessionId);
+          if (updateError) throw updateError;
+        }
 
-        stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("Calls require HTTPS and a browser with camera and microphone support.");
+        stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: mediaMode === "video" });
         if (!alive.current) { stream.current.getTracks().forEach(track => track.stop()); return; }
         if (localVideo.current) localVideo.current.srcObject = stream.current;
-        peer.current = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        const iceServers = [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ];
+        if (import.meta.env.VITE_TURN_URL) {
+          const turnServer = {
+            urls: import.meta.env.VITE_TURN_URL.split(",").map(url => url.trim()).filter(Boolean)
+          };
+          if (import.meta.env.VITE_TURN_USERNAME) turnServer.username = import.meta.env.VITE_TURN_USERNAME;
+          if (import.meta.env.VITE_TURN_CREDENTIAL) turnServer.credential = import.meta.env.VITE_TURN_CREDENTIAL;
+          if (turnServer.urls.length) iceServers.push(turnServer);
+        }
+        peer.current = new RTCPeerConnection({ iceServers });
         stream.current.getTracks().forEach(track => peer.current.addTrack(track, stream.current));
-        peer.current.ontrack = event => { if (remoteVideo.current) remoteVideo.current.srcObject = event.streams[0]; setStatus("Connected"); };
+        peer.current.ontrack = event => {
+          if (remoteVideo.current) {
+            remoteVideo.current.srcObject = event.streams[0] || new MediaStream([event.track]);
+            remoteVideo.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
+          }
+          setStatus("Connected");
+        };
+        peer.current.onconnectionstatechange = () => {
+          const state = peer.current?.connectionState;
+          if (state === "connected") setStatus("Connected");
+          else if (state === "connecting") setStatus("Connecting securely…");
+          else if (state === "disconnected") setStatus("Reconnecting…");
+          else if (state === "failed") {
+            setStatus("Connection failed");
+            setError("Could not connect between these networks. Configure a TURN relay (VITE_TURN_URL, VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL) in Vercel and redeploy.");
+          }
+        };
 
         async function applySignal(signal) {
           if (!signal || signal.sender_id === user.id || seenSignals.current.has(signal.id)) return;
-          seenSignals.current.add(signal.id);
           if (signal.kind === "offer" && role.current === "callee") {
             await peer.current.setRemoteDescription(signal.payload);
             remoteSet.current = true;
             for (const candidate of incomingCandidates.current.splice(0)) await peer.current.addIceCandidate(candidate);
             const answer = await peer.current.createAnswer();
             await peer.current.setLocalDescription(answer);
-            await db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "answer", payload: answer });
+            const { error } = await db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "answer", payload: answer });
+            if (error) throw error;
           } else if (signal.kind === "answer" && role.current === "caller") {
             await peer.current.setRemoteDescription(signal.payload); remoteSet.current = true;
             for (const candidate of incomingCandidates.current.splice(0)) await peer.current.addIceCandidate(candidate);
           } else if (signal.kind === "candidate") {
             if (remoteSet.current) await peer.current.addIceCandidate(signal.payload); else incomingCandidates.current.push(signal.payload);
           }
+          seenSignals.current.add(signal.id);
         }
 
-        peer.current.onicecandidate = event => { if (event.candidate) db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "candidate", payload: event.candidate.toJSON() }); };
-        channel.current = db.channel(`call-signals-${sessionId}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `call_id=eq.${sessionId}` }, payload => applySignal(payload.new).catch(cause => setError(cause.message))).subscribe(async state => {
-          if (state !== "SUBSCRIBED") return;
-          const { data: signals } = await db.from("call_signals").select("*").eq("call_id", sessionId).order("created_at");
-          for (const signal of signals || []) await applySignal(signal);
-          if (role.current === "caller" && !signals?.some(signal => signal.kind === "offer" && signal.sender_id === user.id)) {
-            const offer = await peer.current.createOffer(); await peer.current.setLocalDescription(offer);
-            await db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "offer", payload: offer });
-            setStatus("Calling your partner…");
+        peer.current.onicecandidate = async event => {
+          if (!event.candidate) return;
+          const { error } = await db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "candidate", payload: event.candidate.toJSON() });
+          if (error && alive.current) setError(error.message);
+        };
+        channel.current = db.channel(`call-signals-${sessionId}`)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `call_id=eq.${sessionId}` }, payload => applySignal(payload.new).catch(cause => setError(cause.message)))
+          .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_sessions", filter: `id=eq.${sessionId}` }, payload => {
+            if (["ended", "declined"].includes(payload.new.status)) {
+              setStatus(payload.new.status === "declined" ? "Call declined" : "Call ended");
+              stream.current?.getTracks().forEach(track => track.stop());
+              peer.current?.close();
+            }
+          })
+          .subscribe(async state => {
+          if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+            setError("Call signaling could not connect. Confirm the call migration is applied and Realtime is enabled.");
+            return;
+          }
+          if (state === "SUBSCRIBED") {
+            try {
+              const { data: signals, error: signalsError } = await db.from("call_signals").select("*").eq("call_id", sessionId).order("created_at");
+              if (signalsError) throw signalsError;
+              for (const signal of signals || []) await applySignal(signal);
+              if (role.current === "caller" && !signals?.some(signal => signal.kind === "offer" && signal.sender_id === user.id)) {
+                const offer = await peer.current.createOffer();
+                await peer.current.setLocalDescription(offer);
+                const { error: offerError } = await db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "offer", payload: offer });
+                if (offerError) throw offerError;
+                setStatus("Calling your partner…");
+              }
+            } catch (cause) {
+              setError(cause.message || "Call signaling failed.");
+            }
           }
         });
         timer = setInterval(() => setSeconds(value => value + 1), 1000);
@@ -83,21 +145,23 @@ export default function Call() {
     }
     setup();
     return () => { clearInterval(timer); stream.current?.getTracks().forEach(track => track.stop()); peer.current?.close(); if (channel.current) db.removeChannel(channel.current); };
-  }, [sessionId, user?.id]);
+  }, [sessionId, user?.id, mediaMode]);
 
   useEffect(() => { stream.current?.getAudioTracks().forEach(track => { track.enabled = !muted; }); }, [muted]);
   useEffect(() => { stream.current?.getVideoTracks().forEach(track => { track.enabled = videoOn; }); }, [videoOn]);
 
-  async function startCall() {
+  async function startCall(mode) {
     setError("");
     if (!coupleId || !user?.id) { setError("Create or join a shared couple space first."); return; }
     try {
-      const { data: coupleRow } = await requireSupabase().from("couples").select("owner_id, partner_id").eq("id", coupleId).single();
+      const { data: coupleRow, error: coupleError } = await requireSupabase().from("couples").select("owner_id, partner_id").eq("id", coupleId).single();
+      if (coupleError) throw coupleError;
+      if (!coupleRow) throw new Error("Could not load your shared space.");
       const calleeId = coupleRow.owner_id === user.id ? coupleRow.partner_id : coupleRow.owner_id;
       if (!calleeId) { setError("Your partner has not joined this couple space yet."); return; }
       const { data, error: createError } = await requireSupabase().from("call_sessions").insert({ couple_id: coupleId, caller_id: user.id, callee_id: calleeId, status: "ringing" }).select().single();
       if (createError) throw createError;
-      setSessionId(data.id); setStatus("Calling your partner…"); navigate(`/call?callId=${data.id}`, { replace: true });
+      setSessionId(data.id); setStatus("Calling your partner…"); navigate(`/call?callId=${data.id}&media=${mode}`, { replace: true });
     } catch (cause) { setError(cause.message || "Could not start the call."); }
   }
 
@@ -106,8 +170,8 @@ export default function Call() {
     finally { stream.current?.getTracks().forEach(track => track.stop()); peer.current?.close(); navigate("/chat"); }
   }
 
-  if (!params.get("callId") && !sessionId) return <div className="screen-page call-start"><div className="eyebrow">VOICE & VIDEO</div><h1>Call your person.</h1><p className="muted">A private browser call for you and your partner.</p>{error && <div className="auth-error">{error}</div>}<button className="btn btn-primary" onClick={startCall}><Video size={18} /> Start video call</button><p className="call-permission-note">Your browser will ask for camera and microphone access.</p></div>;
+  if (!params.get("callId") && !sessionId) return <div className="screen-page call-start"><div className="eyebrow">VOICE & VIDEO</div><h1>Call your person.</h1><p className="muted">A private browser call for you and your partner.</p>{error && <div className="auth-error">{error}</div>}<div className="call-start-actions"><button className="btn btn-primary" onClick={() => startCall("audio")}><Mic size={18} /> Start voice call</button><button className="btn btn-primary" onClick={() => startCall("video")}><Video size={18} /> Start video call</button></div><p className="call-permission-note">Calls require HTTPS and microphone access. Video calls also need camera access.</p></div>;
 
   const partnerName = user?.id === ownerId ? couple.nameB : couple.nameA;
-  return <div className="real-call-page"><div className="call-videos"><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></div><div className="call-overlay"><b>{partnerName || "Your partner"}</b><small>{error || status} · {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</small></div>{error && <div className="call-error">{error}</div>}<div className="call-controls"><button className={muted ? "control-active" : ""} onClick={() => setMuted(v => !v)} aria-label="Toggle microphone">{muted ? <MicOff /> : <Mic />}</button><button className={!videoOn ? "control-active" : ""} onClick={() => setVideoOn(v => !v)} aria-label="Toggle camera">{videoOn ? <Video /> : <VideoOff />}</button><button className="hangup" onClick={endCall} aria-label="End call"><PhoneOff /></button></div></div>;
+  return <div className={`real-call-page ${mediaMode === "audio" ? "call-audio-mode" : ""}`}><div className="call-videos"><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></div><div className="call-overlay"><b>{partnerName || "Your partner"}</b><small>{error || status} · {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</small></div>{audioBlocked && <button className="call-audio-unlock" onClick={() => remoteVideo.current?.play().then(() => setAudioBlocked(false)).catch(() => {})}>Tap to enable call audio</button>}{error && <div className="call-error">{error}</div>}<div className="call-controls"><button className={muted ? "control-active" : ""} onClick={() => setMuted(v => !v)} aria-label="Toggle microphone">{muted ? <MicOff /> : <Mic />}</button>{mediaMode === "video" && <button className={!videoOn ? "control-active" : ""} onClick={() => setVideoOn(v => !v)} aria-label="Toggle camera">{videoOn ? <Video /> : <VideoOff />}</button>}<button className="hangup" onClick={endCall} aria-label="End call"><PhoneOff /></button></div></div>;
 }

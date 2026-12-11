@@ -220,6 +220,18 @@ button,input,textarea,select{border-radius:12px}
 .bubble-media small{margin:5px 5px 2px}
 .chat-media-download{display:inline-flex;align-items:center;gap:5px;margin:5px 4px 2px;padding:5px 8px;border:1px solid rgba(115,85,98,.12);border-radius:8px;background:rgba(255,255,255,.75);color:#745e69;font-size:9px;font-weight:800}
 .message-row.mine .chat-media-download{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24);color:#fff}
+.chat-typing{position:absolute;bottom:140px;left:28px;display:flex;align-items:center;gap:4px;padding:8px 11px;border:1px solid var(--line);border-radius:13px;background:#fff;color:#8a7883;font-size:10px;box-shadow:0 6px 16px rgba(76,55,70,.08)}
+.chat-typing span{width:4px;height:4px;border-radius:50%;background:#df7779;animation:typing-bounce 1s infinite ease-in-out}
+.chat-typing span:nth-child(2){animation-delay:.15s}.chat-typing span:nth-child(3){animation-delay:.3s}
+.chat-typing b{margin-left:4px;font-weight:700}
+@keyframes typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-3px);opacity:1}}
+.chat-read-tick{margin-left:4px;vertical-align:-3px;color:rgba(255,255,255,.65)}
+.message-row.theirs .chat-read-tick{color:#9e8d96}
+.chat-read-tick.is-read{color:#46b9f4!important}
+.call-start-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.call-audio-mode .call-videos video:first-child{width:1px;height:1px;opacity:0}
+.call-audio-mode .call-videos video:last-child{display:none}
+.call-audio-unlock{position:absolute;top:88px;left:50%;transform:translateX(-50%);z-index:3;min-height:42px;padding:0 16px;border:1px solid #ffffff36;border-radius:999px;background:#fff;color:#403241;font-weight:800}
 
 :root[data-theme="night"] body{background:#211922!important}
 :root[data-theme="night"] .app-shell{background:#29202a!important;border-color:#3b303b}

@@ -22,6 +22,16 @@ npm run preview
 
 Import this folder into Vercel or Netlify. Build command: `npm run build`; output directory: `dist`.
 
+## Calls and chat
+
+Apply the SQL files in `supabase/migrations` to the connected Supabase project. Calls use browser WebRTC; allow microphone access, and camera access for video calls. For calls across restrictive networks, configure a TURN provider in Vercel:
+
+- `VITE_TURN_URL` (one or more comma-separated TURN URLs)
+- `VITE_TURN_USERNAME`
+- `VITE_TURN_CREDENTIAL`
+
+Redeploy after adding environment variables. Chat typing indicators use Realtime broadcasts; read receipts use the `message_receipts` table migration.
+
 ## Demo behaviour
 
 - The partner switcher changes the active sender; both partners share the same local conversation.

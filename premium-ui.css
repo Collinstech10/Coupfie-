@@ -160,6 +160,8 @@ button,input,textarea,select{border-radius:12px}
   background:rgba(255,255,255,.88)!important;box-shadow:0 10px 28px rgba(76,55,70,.07)!important
 }
 .memory-card{border-radius:22px!important}
+.memory-card .memory-media{display:block;width:100%;max-height:420px;object-fit:contain;background:#241922}
+.memory-download{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:8px 11px;border:1px solid #e8dad5;border-radius:10px;background:#fffaf7;color:#6e5965;font-size:12px;font-weight:800}
 .memory-modal{border:1px solid #eadfd8!important;border-radius:24px!important;background:#fffdfb!important;box-shadow:0 24px 80px rgba(48,39,55,.28)!important}
 .memory-modal input,.memory-modal textarea{border-radius:13px!important}
 .memory-placeholder{background:linear-gradient(145deg,#fff7f2,#f5deda)!important}

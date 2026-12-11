@@ -132,13 +132,29 @@ export const useStore = create(persist((set, get) => ({
   addMemory: async memory => {
     const { coupleId, user } = get();
     if (!coupleId || !user) throw new Error("Create or join a shared space first.");
+    let mediaPath = memory.image || "";
+    let mediaType = memory.mediaType || "";
+    if (memory.mediaFile) {
+      const db = requireSupabase();
+      const file = memory.mediaFile;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120);
+      mediaPath = `${coupleId}/${crypto.randomUUID()}-${safeName}`;
+      const { error: uploadError } = await db.storage.from("couple-memories").upload(mediaPath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+      });
+      if (uploadError) throw uploadError;
+      mediaType = file.type;
+    }
     const { error } = await requireSupabase().from("memories").insert({
       couple_id: coupleId,
       creator_id: user.id,
       title: memory.title,
       note: memory.note || "",
-      image: memory.image || "",
-      type: memory.type || "note",
+      image: mediaPath,
+      media_type: mediaType,
+      type: memory.type || (mediaType.startsWith("video/") ? "video" : mediaType.startsWith("image/") ? "photo" : "note"),
       at: memory.at || new Date().toISOString().slice(0, 10)
     });
     if (error) throw error;

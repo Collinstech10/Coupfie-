@@ -77,7 +77,9 @@ export const useStore = create(persist((set, get) => ({
         mine: row.sender_id === user?.id,
         text: row.text,
         at: row.created_at,
-        type: row.type || "text"
+        type: row.type || "text",
+        mediaPath: row.media_path || "",
+        mediaType: row.media_type || ""
       })),
       memories: (memories || []).map(row => ({ ...row, at: row.at || row.created_at, image: row.image || "" }))
     }));
@@ -121,7 +123,7 @@ export const useStore = create(persist((set, get) => ({
       db.from("memories").select("*").eq("couple_id", coupleId).order("created_at", { ascending: false })
     ]);
     set({
-      messages: (messages || []).map(row => ({ id: row.id, senderId: row.sender_id, mine: row.sender_id === user.id, text: row.text, at: row.created_at, type: row.type || "text" })),
+      messages: (messages || []).map(row => ({ id: row.id, senderId: row.sender_id, mine: row.sender_id === user.id, text: row.text, at: row.created_at, type: row.type || "text", mediaPath: row.media_path || "", mediaType: row.media_type || "" })),
       memories: (memories || []).map(row => ({ ...row, at: row.at || row.created_at, image: row.image || "" }))
     });
   },
@@ -130,8 +132,35 @@ export const useStore = create(persist((set, get) => ({
     const { coupleId, user } = get();
     if (!coupleId || !user) throw new Error("Create or join a shared space first.");
     const clean = text.trim();
-    if (!clean) return;
-    const { error } = await requireSupabase().from("messages").insert({ couple_id: coupleId, sender_id: user.id, text: clean, type });
+    if (!clean && type === "text") return;
+    const { error } = await requireSupabase().from("messages").insert({ couple_id: coupleId, sender_id: user.id, text: clean || (type === "video" ? "Video" : "Photo"), type });
+    if (error) throw error;
+  },
+
+  sendChatMedia: async (file, caption = "") => {
+    const { coupleId, user } = get();
+    if (!coupleId || !user) throw new Error("Create or join a shared space first.");
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) throw new Error("Choose a photo or video.");
+    if (file.size > 25 * 1024 * 1024) throw new Error("Choose a photo or video smaller than 25 MB.");
+    const db = requireSupabase();
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120);
+    const mediaPath = `${coupleId}/${crypto.randomUUID()}-${safeName}`;
+    const { error: uploadError } = await db.storage.from("couple-chat").upload(mediaPath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+    if (uploadError) throw uploadError;
+    const type = file.type.startsWith("video/") ? "video" : "image";
+    const clean = caption.trim();
+    const { error } = await db.from("messages").insert({
+      couple_id: coupleId,
+      sender_id: user.id,
+      text: clean || (type === "video" ? "Video" : "Photo"),
+      type,
+      media_path: mediaPath,
+      media_type: file.type
+    });
     if (error) throw error;
   },
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Plus, X, Camera, Heart, Download, Video, Search, ImagePlus } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
@@ -129,7 +130,19 @@ export default function Memories() {
       })}</div> : memories.length ? <div className="memory-empty"><Search size={24} /><b>No moments match that</b><span>Try a different search or filter.</span><button type="button" className="memory-clear-filter" onClick={() => { setQuery(""); setFilter("All"); }}>Show all memories</button></div> : <div className="memory-empty"><Camera size={24} /><b>Your story, in little moments</b><span>Add your first photo, video, or note. You’ll both be able to come back to it.</span><button type="button" className="memory-first-add" onClick={() => setOpen(true)}><ImagePlus size={16} /> Add your first memory</button></div>}
       {error && !open && <div className="auth-error" role="alert">{error}</div>}
       {open && <div className="modal-backdrop" onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}><form className="memory-modal" onSubmit={save}><button type="button" className="modal-close" onClick={() => setOpen(false)} aria-label="Close"><X /></button><div className="eyebrow">SAVE A MOMENT</div><h2>A little something to remember</h2><label>Title<input required value={title} onChange={e => setTitle(e.target.value)} placeholder="Our lovely afternoon" /></label><label>Note<textarea value={note} onChange={e => setNote(e.target.value)} placeholder="What made it special?" /></label><label>Photo or video <span>(optional, up to 25 MB)</span><input type="file" accept="image/*,video/*" onChange={chooseMedia} /></label>{mediaPreview && (mediaFile?.type.startsWith("video/") ? <video className="memory-photo-preview" src={mediaPreview} controls playsInline /> : <img className="memory-photo-preview" src={mediaPreview} alt="Selected memory preview" />)}{error && <div className="auth-error" role="alert">{error}</div>}<button className="btn btn-primary btn-wide" disabled={saving}>{saving ? "Saving…" : "Save shared memory"}</button></form></div>}
-      {viewer && <div className="memory-viewer-backdrop" role="dialog" aria-modal="true" aria-label={viewer.item.title} onClick={event => { if (event.target === event.currentTarget) setViewer(null); }}><div className="memory-viewer"><button type="button" className="memory-viewer-close" onClick={() => setViewer(null)} aria-label="Close viewer"><X /></button>{viewer.isVideo ? <video src={viewer.url} controls autoPlay playsInline /> : <img src={viewer.url} alt={viewer.item.title} />}<div className="memory-viewer-caption"><div><span>{viewer.item.type || "Memory"}</span><h2>{viewer.item.title}</h2>{viewer.item.note && <p>{viewer.item.note}</p>}</div><button type="button" className="memory-download" onClick={() => downloadMedia(viewer.item)}><Download size={15} /> Download</button></div></div></div>}
+      {viewer && createPortal(
+        <div className="memory-viewer-backdrop" role="dialog" aria-modal="true" aria-label={viewer.item.title} onClick={event => { if (event.target === event.currentTarget) setViewer(null); }}>
+          <div className="memory-viewer">
+            <button type="button" className="memory-viewer-close" onClick={() => setViewer(null)} aria-label="Close viewer"><X /></button>
+            {viewer.isVideo ? <video src={viewer.url} controls autoPlay playsInline /> : <img src={viewer.url} alt={viewer.item.title} />}
+            <div className="memory-viewer-caption">
+              <div><span>{viewer.item.type || "Memory"}</span><h2>{viewer.item.title}</h2>{viewer.item.note && <p>{viewer.item.note}</p>}</div>
+              <button type="button" className="memory-download" onClick={() => downloadMedia(viewer.item)}><Download size={15} /> Download</button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { Heart, LogOut, PhoneCall } from "lucide-react";
 import BottomNav from "./BottomNav";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
+import { syncPush } from "./push";
 
 export default function Layout() {
   const location = useLocation();
@@ -14,6 +15,10 @@ export default function Layout() {
   const signOut = useStore(s => s.signOut);
   const [incoming, setIncoming] = useState(null);
   const noNav = ["/", "/welcome", "/onboarding", "/invite"].includes(location.pathname);
+
+  useEffect(() => {
+    if (coupleId && user?.id) syncPush();
+  }, [coupleId, user?.id]);
 
   useEffect(() => {
     if (!coupleId || !user?.id) return;

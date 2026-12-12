@@ -13,6 +13,16 @@ import "./pair-polish.css";
 import "./games-secrets.css";
 import "./premium-ui.css";
 
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  window.__installPrompt = event;
+  window.dispatchEvent(new Event("coupfie:install-ready"));
+});
+window.addEventListener("appinstalled", () => {
+  window.__installPrompt = null;
+  window.dispatchEvent(new Event("coupfie:install-ready"));
+});
+
 const updateSW = registerSW({
   immediate: true,
   onNeedRefresh() { announceUpdate(() => updateSW(true)); },

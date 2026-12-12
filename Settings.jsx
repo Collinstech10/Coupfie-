@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Bell, ChevronRight, Heart, LockKeyhole, LogOut, Palette, ShieldCheck, UserRound } from "lucide-react";
+import { Bell, ChevronRight, Download, Heart, LockKeyhole, LogOut, Palette, ShieldCheck, UserRound } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
+import { enablePush, disablePush, pushStatus } from "./push";
 
 export default function Settings() {
   const signOut = useStore(s => s.signOut);
@@ -22,6 +23,37 @@ export default function Settings() {
   useEffect(() => {
     setName(user?.user_metadata?.display_name || "");
   }, [user]);
+
+  const [push, setPush] = useState("off");
+  const [canInstall, setCanInstall] = useState(Boolean(window.__installPrompt));
+  const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+
+  useEffect(() => {
+    pushStatus().then(setPush);
+    const update = () => setCanInstall(Boolean(window.__installPrompt));
+    window.addEventListener("coupfie:install-ready", update);
+    return () => window.removeEventListener("coupfie:install-ready", update);
+  }, []);
+
+  async function togglePush() {
+    setError(""); setMessage("");
+    try {
+      if (push === "on") await disablePush(); else await enablePush();
+      setPush(await pushStatus());
+    } catch (cause) {
+      setError(cause.message || "Could not change notifications.");
+      setPush(await pushStatus());
+    }
+  }
+
+  async function installApp() {
+    const promptEvent = window.__installPrompt;
+    if (!promptEvent) return;
+    promptEvent.prompt();
+    await promptEvent.userChoice.catch(() => {});
+    window.__installPrompt = null;
+    setCanInstall(false);
+  }
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme || "light";
@@ -110,6 +142,20 @@ export default function Settings() {
 
       <section className="settings-section">
         <div className="settings-section-heading"><Bell size={18} /><div><b>Notifications</b><small>Control app reminders</small></div></div>
+        <div className="settings-toggle-row">
+          <div>
+            <b>Message notifications</b>
+            <small>{push === "unsupported" ? "This browser can't show notifications." : push === "ios-install" ? "On iPhone, add Coupfie to your Home Screen first, then turn this on." : push === "blocked" ? "Blocked. Allow notifications for this site in your browser settings." : "Get a notification when your partner messages you."}</small>
+          </div>
+          <button type="button" className={`toggle ${push === "on" ? "on" : ""}`} onClick={togglePush} disabled={push === "unsupported" || push === "ios-install" || push === "blocked"} aria-label="Toggle message notifications"><i /></button>
+        </div>
+        {!installed && <div className="settings-toggle-row">
+          <div>
+            <b>Install Coupfie</b>
+            <small>{canInstall ? "Add Coupfie to this device like a normal app." : "Use the install icon in your browser's address bar, or the browser menu."}</small>
+          </div>
+          {canInstall && <button type="button" className="text-button" onClick={installApp}><Download size={15} /> Install</button>}
+        </div>}
         <div className="settings-toggle-row"><div><b>Relationship reminders</b><small>Prompts and shared moments</small></div><button type="button" className={`toggle ${settings.notifications ? "on" : ""}`} onClick={() => updateSettings({ notifications: !settings.notifications })} aria-label="Toggle relationship reminders"><i /></button></div>
       </section>
 

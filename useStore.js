@@ -105,6 +105,7 @@ export const useStore = create(persist((set, get) => ({
         nameB: isOwner ? partnerName : myName,
         myName,
         partnerName,
+        partnerId: couple.partner_id || null,
         joined: Boolean(couple.partner_id),
         createdAt: couple.created_at
       },

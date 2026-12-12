@@ -13,6 +13,7 @@ export default function Call() {
   const ownerId = useStore(s => s.coupleOwnerId);
   const mediaMode = params.get("media") === "audio" ? "audio" : "video";
   const [sessionId, setSessionId] = useState(params.get("callId"));
+  const [incomingCall, setIncomingCall] = useState(null);
   const [status, setStatus] = useState("Ready to call");
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(false);
@@ -31,6 +32,43 @@ export default function Call() {
   const alive = useRef(true);
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  useEffect(() => {
+    if (!user?.id || !coupleId || sessionId) return;
+    const db = requireSupabase();
+    let active = true;
+    const loadIncoming = async () => {
+      const { data, error: incomingError } = await db.from("call_sessions")
+        .select("id, caller_id, status, media_mode, created_at")
+        .eq("callee_id", user.id).eq("couple_id", coupleId).eq("status", "ringing")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!active) return;
+      if (incomingError) { setError(incomingError.message); return; }
+      setIncomingCall(data || null);
+    };
+    loadIncoming();
+    const channel = db.channel(`incoming-calls-${user.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "call_sessions", filter: `callee_id=eq.${user.id}` }, loadIncoming)
+      .subscribe();
+    return () => { active = false; db.removeChannel(channel); };
+  }, [user?.id, coupleId, sessionId]);
+
+  async function answerIncomingCall() {
+    if (!incomingCall) return;
+    const mode = incomingCall.media_mode === "audio" ? "audio" : "video";
+    setIncomingCall(null);
+    setSessionId(incomingCall.id);
+    navigate(`/call?callId=${incomingCall.id}&media=${mode}`, { replace: true });
+  }
+
+  async function declineIncomingCall() {
+    if (!incomingCall) return;
+    const callId = incomingCall.id;
+    setIncomingCall(null);
+    const { error: declineError } = await requireSupabase().from("call_sessions")
+      .update({ status: "declined", ended_at: new Date().toISOString() }).eq("id", callId).eq("callee_id", user.id);
+    if (declineError) setError(declineError.message || "Could not decline the call.");
+  }
 
   useEffect(() => {
     if (!sessionId || !user?.id) return;
@@ -159,7 +197,7 @@ export default function Call() {
       if (!coupleRow) throw new Error("Could not load your shared space.");
       const calleeId = coupleRow.owner_id === user.id ? coupleRow.partner_id : coupleRow.owner_id;
       if (!calleeId) { setError("Your partner has not joined this couple space yet."); return; }
-      const { data, error: createError } = await requireSupabase().from("call_sessions").insert({ couple_id: coupleId, caller_id: user.id, callee_id: calleeId, status: "ringing" }).select().single();
+      const { data, error: createError } = await requireSupabase().from("call_sessions").insert({ couple_id: coupleId, caller_id: user.id, callee_id: calleeId, status: "ringing", media_mode: mode }).select().single();
       if (createError) throw createError;
       setSessionId(data.id); setStatus("Calling your partner…"); navigate(`/call?callId=${data.id}&media=${mode}`, { replace: true });
     } catch (cause) { setError(cause.message || "Could not start the call."); }
@@ -170,7 +208,7 @@ export default function Call() {
     finally { stream.current?.getTracks().forEach(track => track.stop()); peer.current?.close(); navigate("/chat"); }
   }
 
-  if (!params.get("callId") && !sessionId) return <div className="screen-page call-start"><div className="eyebrow">VOICE & VIDEO</div><h1>Call your person.</h1><p className="muted">A private browser call for you and your partner.</p>{error && <div className="auth-error">{error}</div>}<div className="call-start-actions"><button className="btn btn-primary" onClick={() => startCall("audio")}><Mic size={18} /> Start voice call</button><button className="btn btn-primary" onClick={() => startCall("video")}><Video size={18} /> Start video call</button></div><p className="call-permission-note">Calls require HTTPS and microphone access. Video calls also need camera access.</p></div>;
+  if (!params.get("callId") && !sessionId) return <div className="screen-page call-start"><div className="eyebrow">VOICE & VIDEO</div><h1>Call your person.</h1><p className="muted">A private browser call for you and your partner.</p>{incomingCall && <div className="incoming-call-card"><b>Incoming {incomingCall.media_mode === "audio" ? "voice" : "video"} call</b><p>Your partner is calling you.</p><div className="call-start-actions"><button className="btn btn-primary" onClick={answerIncomingCall}>Answer</button><button className="btn" onClick={declineIncomingCall}>Decline</button></div></div>}{error && <div className="auth-error">{error}</div>}<div className="call-start-actions"><button className="btn btn-primary" onClick={() => startCall("audio")}><Mic size={18} /> Start voice call</button><button className="btn btn-primary" onClick={() => startCall("video")}><Video size={18} /> Start video call</button></div><p className="call-permission-note">Calls require HTTPS and microphone access. Video calls also need camera access.</p></div>;
 
   const partnerName = couple.partnerName || (user?.id === ownerId ? couple.nameB : couple.nameA);
   return <div className={`real-call-page ${mediaMode === "audio" ? "call-audio-mode" : ""}`}><div className="call-videos"><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></div><div className="call-overlay"><b>{partnerName || "Your partner"}</b><small>{error || status} · {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</small></div>{audioBlocked && <button className="call-audio-unlock" onClick={() => remoteVideo.current?.play().then(() => setAudioBlocked(false)).catch(() => {})}>Tap to enable call audio</button>}{error && <div className="call-error">{error}</div>}<div className="call-controls"><button className={muted ? "control-active" : ""} onClick={() => setMuted(v => !v)} aria-label="Toggle microphone">{muted ? <MicOff /> : <Mic />}</button>{mediaMode === "video" && <button className={!videoOn ? "control-active" : ""} onClick={() => setVideoOn(v => !v)} aria-label="Toggle camera">{videoOn ? <Video /> : <VideoOff />}</button>}<button className="hangup" onClick={endCall} aria-label="End call"><PhoneOff /></button></div></div>;

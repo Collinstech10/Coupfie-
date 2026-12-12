@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LockKeyhole, ImagePlus, Video, Clock3, Trash2, RefreshCw, LoaderCircle, Heart, X } from "lucide-react";
+import { LockKeyhole, Lock, Unlock, ImagePlus, Video, Clock3, Trash2, RefreshCw, LoaderCircle, Heart, X } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 
@@ -13,6 +13,9 @@ const EXPIRY_OPTIONS = [
   { label: "24 hours", seconds: 86400 },
   { label: "7 days", seconds: 604800 }
 ];
+const encoder = new TextEncoder();
+const toBase64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const fromBase64 = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
 const formatRemaining = ms => {
   if (ms <= 0) return "Expired";
   const total = Math.ceil(ms / 1000);
@@ -21,6 +24,17 @@ const formatRemaining = ms => {
   if (total < 86400) return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m`;
   return `${Math.floor(total / 86400)}d ${Math.floor((total % 86400) / 3600)}h`;
 };
+
+async function hashPasscode(passcode, salt) {
+  const material = await crypto.subtle.importKey("raw", encoder.encode(passcode), "PBKDF2", false, ["deriveBits"]);
+  return crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, material, 256);
+}
+function equalBytes(a, b) {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) mismatch |= a[i] ^ b[i];
+  return mismatch === 0;
+}
 
 export default function Secrets() {
   const coupleId = useStore(state => state.coupleId);
@@ -34,9 +48,21 @@ export default function Secrets() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState(null);
+  const [vaultConfig, setVaultConfig] = useState(null);
+  const [vaultLoading, setVaultLoading] = useState(true);
+  const [unlocked, setUnlocked] = useState(false);
+  const [passcode, setPasscode] = useState("");
+  const [confirmPasscode, setConfirmPasscode] = useState("");
+
+  const loadVaultConfig = useCallback(async () => {
+    const { data, error: configError } = await requireSupabase()
+      .from("secret_vault_settings").select("passcode_salt,passcode_hash").eq("couple_id", coupleId).maybeSingle();
+    if (configError) throw configError;
+    setVaultConfig(data || null);
+  }, [coupleId]);
 
   const loadMedia = useCallback(async () => {
-    if (!coupleId) return;
+    if (!coupleId || !unlocked) return;
     const db = requireSupabase();
     const { data, error: queryError } = await db.from("secret_media")
       .select("id,couple_id,sender_id,object_path,mime_type,file_size,expires_at,created_at")
@@ -51,13 +77,21 @@ export default function Secrets() {
       return { ...row, signedUrl: signed.signedUrl };
     }));
     setItems(rows.filter(row => row.signedUrl));
-  }, [coupleId]);
+  }, [coupleId, unlocked]);
 
   useEffect(() => {
-    if (!coupleId) return;
+    if (!coupleId) { setVaultLoading(false); return; }
+    let active = true;
+    setVaultLoading(true);
+    loadVaultConfig().catch(cause => { if (active) setError(cause.message || "Could not check the secret-space lock."); })
+      .finally(() => { if (active) setVaultLoading(false); });
+    return () => { active = false; };
+  }, [coupleId, loadVaultConfig]);
+
+  useEffect(() => {
+    if (!coupleId || !unlocked) return;
     let active = true;
     const db = requireSupabase();
-    // Opportunistically sweep expired media whenever either partner opens this page.
     db.functions.invoke("cleanup-secret-media").catch(() => {});
     loadMedia().catch(cause => { if (active) setError(cause.message || "Could not load your private media."); });
     const channel = db.channel(`secret-media-${coupleId}`)
@@ -66,7 +100,7 @@ export default function Secrets() {
       }).subscribe();
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     return () => { active = false; window.clearInterval(tick); db.removeChannel(channel); };
-  }, [coupleId, loadMedia]);
+  }, [coupleId, unlocked, loadMedia]);
 
   useEffect(() => {
     if (!preview) return;
@@ -76,6 +110,52 @@ export default function Secrets() {
   }, [items, preview?.id]);
 
   const activeItems = useMemo(() => items.filter(item => new Date(item.expires_at).getTime() > now), [items, now]);
+
+  async function setupOrUnlock(event) {
+    event.preventDefault();
+    const code = passcode.trim();
+    if (code.length < 8) { setError("Use a passphrase with at least 8 characters."); return; }
+    setBusy(true); setError("");
+    try {
+      if (!vaultConfig) {
+        if (code !== confirmPasscode.trim()) throw new Error("The passphrases do not match.");
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const hash = await hashPasscode(code, salt);
+        const { error: insertError } = await requireSupabase().from("secret_vault_settings").insert({
+          couple_id: coupleId, passcode_salt: toBase64(salt), passcode_hash: toBase64(hash)
+        });
+        if (insertError) {
+          if (insertError.code === "23505") {
+            await loadVaultConfig();
+            throw new Error("Your partner has already created the shared passphrase. Enter it to unlock.");
+          }
+          throw insertError;
+        }
+        setVaultConfig({ passcode_salt: toBase64(salt), passcode_hash: toBase64(hash) });
+      } else {
+        const candidate = await hashPasscode(code, fromBase64(vaultConfig.passcode_salt));
+        if (!equalBytes(new Uint8Array(candidate), fromBase64(vaultConfig.passcode_hash))) {
+          throw new Error("That passphrase is incorrect. Try again.");
+        }
+      }
+      setUnlocked(true);
+      setPasscode(""); setConfirmPasscode(""); setError("");
+    } catch (cause) {
+      setError(cause.message || "Could not unlock Secret Space.");
+    } finally { setBusy(false); }
+  }
+
+  function lockVault() {
+    setUnlocked(false);
+    setItems([]);
+    setPreview(null);
+    setFile(null);
+    setPasscode("");
+    setConfirmPasscode("");
+    setError("");
+    const picker = document.getElementById("secret-media-file");
+    if (picker) picker.value = "";
+  }
 
   async function sendMedia(event) {
     event.preventDefault();
@@ -102,7 +182,6 @@ export default function Secrets() {
         contentType: file.type, cacheControl: "0", upsert: false
       });
       if (uploadError) throw uploadError;
-      // Start preset countdowns after the upload finishes, not while the file is transferring.
       if (expiry !== "custom") expiresAt = new Date(Date.now() + Number(expiry) * 1000);
       if (expiresAt.getTime() <= Date.now()) {
         await db.storage.from(BUCKET).remove([objectPath]);
@@ -149,11 +228,33 @@ export default function Secrets() {
 
   if (!coupleId) return <div className="screen-page"><div className="eyebrow">PRIVATE FOR TWO</div><h1>Your secret space</h1><p className="muted">Pair your accounts first to share private media with your person.</p></div>;
 
-  return (
+  if (vaultLoading) return <div className="screen-page secrets-page"><div className="secret-lock-mark"><LockKeyhole size={23} /></div><h1>Your secret <em>space.</em></h1><p className="muted">Checking your shared lock…</p></div>;
+
+  if (!unlocked) return (
     <div className="screen-page secrets-page">
       <div className="secret-lock-mark"><LockKeyhole size={23} /></div>
-      <div className="eyebrow">JUST FOR THE TWO OF YOU</div>
-      <h1>Your secret <em>space.</em></h1>
+      <div className="eyebrow">PRIVATE FOR TWO</div>
+      <h1>{vaultConfig ? <>Unlock your secret <em>space.</em></> : <>Create your shared <em>lock.</em></>}</h1>
+      <p className="muted">{vaultConfig ? "Enter the shared passphrase you and your person agreed on." : "Create one shared passphrase. Your partner will enter the same passphrase on their device."}</p>
+      <form className="secret-lock-card" onSubmit={setupOrUnlock}>
+        <label htmlFor="secret-passcode">{vaultConfig ? "Shared passphrase" : "Create passphrase"}</label>
+        <input id="secret-passcode" type="password" autoComplete="current-password" minLength={8} maxLength={128} value={passcode} onChange={event => setPasscode(event.target.value)} placeholder="At least 8 characters" required />
+        {!vaultConfig && <><label htmlFor="secret-passcode-confirm">Confirm passphrase</label><input id="secret-passcode-confirm" type="password" autoComplete="new-password" minLength={8} maxLength={128} value={confirmPasscode} onChange={event => setConfirmPasscode(event.target.value)} placeholder="Enter it again" required /></>}
+        <small>The passphrase is stored as a salted PBKDF2 verifier, never as plain text. Both partners must use the same passphrase. This locks the in-app viewer; it does not encrypt media files at rest.</small>
+        {error && <div className="auth-error" role="alert">{error}</div>}
+        <button className="btn btn-primary btn-wide" disabled={busy || passcode.trim().length < 8}>
+          {busy ? <><LoaderCircle size={17} className="spin" /> Checking…</> : <><Unlock size={16} /> {vaultConfig ? "Unlock Secret Space" : "Create shared lock"}</>}
+        </button>
+      </form>
+    </div>
+  );
+
+  return (
+    <div className="screen-page secrets-page">
+      <div className="secret-space-heading">
+        <div><div className="secret-lock-mark"><LockKeyhole size={23} /></div><div className="eyebrow">JUST FOR THE TWO OF YOU</div><h1>Your secret <em>space.</em></h1></div>
+        <button type="button" className="secret-lock-button" onClick={lockVault}><Lock size={15} /> Lock</button>
+      </div>
       <p className="muted">A private place for photos and videos meant only for you and your person. Every share has its own expiry timer.</p>
 
       <form className="secret-compose" onSubmit={sendMedia}>
@@ -191,7 +292,9 @@ export default function Secrets() {
 
       {preview && new Date(preview.expires_at).getTime() > now && <div className="secret-lightbox" role="dialog" aria-modal="true" aria-label="Private media viewer">
         <button type="button" className="secret-lightbox-close" onClick={() => setPreview(null)} aria-label="Close"><X size={22} /></button>
-        {preview.mime_type.startsWith("video/") ? <video src={preview.signedUrl} controls autoPlay playsInline controlsList="nodownload" /> : <img src={preview.signedUrl} alt="Private shared moment" />}
+        <div className="secret-lightbox-media">
+          {preview.mime_type.startsWith("video/") ? <video src={preview.signedUrl} controls autoPlay playsInline controlsList="nodownload" /> : <img src={preview.signedUrl} alt="Private shared moment" />}
+        </div>
         <div className="secret-lightbox-timer"><Clock3 size={15} /> Expires in {formatRemaining(new Date(preview.expires_at).getTime() - now)}</div>
       </div>}
       <p className="secret-encryption-note">Only your paired accounts can access this private bucket. Signed viewing links are short-lived. Expiry hides media immediately; the server cleanup removes the stored file.</p>

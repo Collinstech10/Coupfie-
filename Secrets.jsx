@@ -44,7 +44,9 @@ export default function Secrets() {
       .order("created_at", { ascending: false }).limit(100);
     if (queryError) throw queryError;
     const rows = await Promise.all((data || []).map(async row => {
-      const { data: signed, error: signedError } = await db.storage.from(BUCKET).createSignedUrl(row.object_path, 60);
+      const remainingSeconds = Math.floor((new Date(row.expires_at).getTime() - Date.now()) / 1000);
+      if (remainingSeconds <= 0) return { ...row, signedUrl: null };
+      const { data: signed, error: signedError } = await db.storage.from(BUCKET).createSignedUrl(row.object_path, Math.max(1, Math.min(60, remainingSeconds)));
       if (signedError) return { ...row, signedUrl: null };
       return { ...row, signedUrl: signed.signedUrl };
     }));
@@ -66,6 +68,13 @@ export default function Secrets() {
     return () => { active = false; window.clearInterval(tick); db.removeChannel(channel); };
   }, [coupleId, loadMedia]);
 
+  useEffect(() => {
+    if (!preview) return;
+    const fresh = items.find(item => item.id === preview.id);
+    if (fresh) setPreview(fresh);
+    else if (new Date(preview.expires_at).getTime() <= Date.now()) setPreview(null);
+  }, [items, preview?.id]);
+
   const activeItems = useMemo(() => items.filter(item => new Date(item.expires_at).getTime() > now), [items, now]);
 
   async function sendMedia(event) {
@@ -84,8 +93,6 @@ export default function Secrets() {
       if (expiresAt.getTime() > Date.now() + 30 * 86400000) {
         setError("Custom expiry must be within the next 30 days."); return;
       }
-    } else {
-      expiresAt = new Date(Date.now() + Number(expiry) * 1000);
     }
     setBusy(true); setError("");
     const db = requireSupabase();
@@ -95,6 +102,12 @@ export default function Secrets() {
         contentType: file.type, cacheControl: "0", upsert: false
       });
       if (uploadError) throw uploadError;
+      // Start preset countdowns after the upload finishes, not while the file is transferring.
+      if (expiry !== "custom") expiresAt = new Date(Date.now() + Number(expiry) * 1000);
+      if (expiresAt.getTime() <= Date.now()) {
+        await db.storage.from(BUCKET).remove([objectPath]);
+        throw new Error("That expiry time passed while uploading. Please choose a later time.");
+      }
       const { error: insertError } = await db.from("secret_media").insert({
         couple_id: coupleId, sender_id: user.id, object_path: objectPath,
         mime_type: file.type, file_size: file.size, expires_at: expiresAt.toISOString()

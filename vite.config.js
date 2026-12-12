@@ -7,6 +7,7 @@ const projectRoot = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineConfig({
   envPrefix: ["VITE_", "NEXT_PUBLIC_"],
+  publicDir: "Public",
   resolve: {
     alias: [
       { find: /^\.\.\/store\/(.+)$/, replacement: `${projectRoot}/$1` },

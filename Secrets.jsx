@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { LockKeyhole, Lock, Unlock, ImagePlus, Video, Clock3, Trash2, RefreshCw, LoaderCircle, Heart, X } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
@@ -110,6 +111,22 @@ export default function Secrets() {
   }, [items, preview?.id]);
 
   const activeItems = useMemo(() => items.filter(item => new Date(item.expires_at).getTime() > now), [items, now]);
+
+  // Render the viewer at document.body so transformed app-shell ancestors cannot
+  // constrain position:fixed on mobile browsers.
+  useEffect(() => {
+    if (!preview) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = event => {
+      if (event.key === "Escape") setPreview(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [preview?.id]);
 
   async function setupOrUnlock(event) {
     event.preventDefault();
@@ -290,13 +307,16 @@ export default function Secrets() {
         </article>)}
       </div> : <div className="memory-empty"><LockKeyhole size={23} /><b>No private moments yet</b><span>Send a photo or video to start your shared secret space.</span></div>}
 
-      {preview && new Date(preview.expires_at).getTime() > now && <div className="secret-lightbox" role="dialog" aria-modal="true" aria-label="Private media viewer">
-        <button type="button" className="secret-lightbox-close" onClick={() => setPreview(null)} aria-label="Close"><X size={22} /></button>
-        <div className="secret-lightbox-media">
-          {preview.mime_type.startsWith("video/") ? <video src={preview.signedUrl} controls autoPlay playsInline controlsList="nodownload" /> : <img src={preview.signedUrl} alt="Private shared moment" />}
-        </div>
-        <div className="secret-lightbox-timer"><Clock3 size={15} /> Expires in {formatRemaining(new Date(preview.expires_at).getTime() - now)}</div>
-      </div>}
+      {preview && new Date(preview.expires_at).getTime() > now && createPortal(
+        <div className="secret-lightbox" role="dialog" aria-modal="true" aria-label="Private media viewer">
+          <button type="button" className="secret-lightbox-close" onClick={() => setPreview(null)} aria-label="Close"><X size={22} /></button>
+          <div className="secret-lightbox-media">
+            {preview.mime_type.startsWith("video/") ? <video src={preview.signedUrl} controls autoPlay playsInline controlsList="nodownload" /> : <img src={preview.signedUrl} alt="Private shared moment" />}
+          </div>
+          <div className="secret-lightbox-timer"><Clock3 size={15} /> Expires in {formatRemaining(new Date(preview.expires_at).getTime() - now)}</div>
+        </div>,
+        document.body
+      )}
       <p className="secret-encryption-note">Only your paired accounts can access this private bucket. Signed viewing links are short-lived. Expiry hides media immediately; the server cleanup removes the stored file.</p>
     </div>
   );

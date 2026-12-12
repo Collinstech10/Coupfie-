@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import AuthGate from "./AuthGate";
 import Layout from "./Layout";
-import Welcome from "./Welcome";
+import LoadingScreen from "./LoadingScreen";
 import Onboarding from "./Onboarding";
 import Invite from "./Invite";
 import Home from "./Home";
@@ -13,12 +13,23 @@ import Memories from "./Memories";
 import Location from "./Location";
 import Settings from "./Settings";
 import Secrets from "./Secrets";
+import { useStore } from "./useStore";
+
+function EntryRedirect() {
+  const session = useStore(s => s.session);
+  const coupleId = useStore(s => s.coupleId);
+  const syncReady = useStore(s => s.syncReady);
+
+  if (!session) return <Navigate to="/welcome" replace />;
+  if (!syncReady) return <LoadingScreen title="Opening your little world" detail="Finding your shared space…" />;
+  return <Navigate to={coupleId ? "/home" : "/onboarding"} replace />;
+}
 
 export default function App() {
   return <AuthGate><BrowserRouter><Routes>
     <Route element={<Layout />}>
-      <Route path="/" element={<Welcome />} />
-      <Route path="/welcome" element={<Welcome />} />
+      <Route path="/" element={<EntryRedirect />} />
+      <Route path="/welcome" element={<EntryRedirect />} />
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/invite" element={<Invite />} />
       <Route path="/home" element={<Home />} />
@@ -30,7 +41,7 @@ export default function App() {
       <Route path="/secrets" element={<Secrets />} />
       <Route path="/location" element={<Location />} />
       <Route path="/settings" element={<Settings />} />
-      <Route path="*" element={<Navigate to="/welcome" replace />} />
+      <Route path="*" element={<EntryRedirect />} />
     </Route>
   </Routes></BrowserRouter></AuthGate>;
 }

@@ -20,7 +20,10 @@ export default function Location() {
       const { data } = await db.from("locations").select("*").eq("couple_id", coupleId);
       (data || []).forEach(row => {
         if (row.user_id === user.id) setSharing(row.sharing_enabled);
-        else setPartnerPosition(row.sharing_enabled ? { latitude: row.latitude, longitude: row.longitude, updated_at: row.updated_at } : null);
+        else {
+          const active = row.sharing_enabled && row.expires_at && new Date(row.expires_at).getTime() > Date.now();
+          setPartnerPosition(active ? { latitude: row.latitude, longitude: row.longitude, updated_at: row.updated_at, expires_at: row.expires_at } : null);
+        }
       });
     }
     load();
@@ -32,7 +35,8 @@ export default function Location() {
     setError("");
     if (!coupleId) { setError("Pair your accounts before sharing location."); return; }
     if (!sharing) {
-      navigator.geolocation?.getCurrentPosition(async point => {
+      if (!navigator.geolocation) { setError("This browser does not support location sharing."); return; }
+      navigator.geolocation.getCurrentPosition(async point => {
         const latitude = point.coords.latitude;
         const longitude = point.coords.longitude;
         setPosition({ latitude, longitude });

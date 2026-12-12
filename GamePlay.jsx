@@ -18,15 +18,13 @@ export default function GamePlay() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const partnerId = couple.partnerId || (user?.id === useStore.getState().coupleOwnerId ? null : useStore.getState().coupleOwnerId);
   const partnerName = couple.partnerName || (user?.id === useStore.getState().coupleOwnerId ? couple.nameB : couple.nameA) || "Your partner";
 
   useEffect(() => {
     if (!game || !coupleId || !user?.id) return;
     const db = requireSupabase();
     let alive = true;
-    const partnerId = user.id === useStore.getState().coupleOwnerId
-      ? useStore.getState().couple?.partnerId
-      : useStore.getState().coupleOwnerId;
     const load = async () => {
       const { data, error: loadError } = await db.from("couple_game_answers")
         .select("player_id, answer")
@@ -41,7 +39,7 @@ export default function GamePlay() {
       .on("postgres_changes", { event: "*", schema: "public", table: "couple_game_answers", filter: `couple_id=eq.${coupleId}` }, load)
       .subscribe();
     return () => { alive = false; db.removeChannel(channel); };
-  }, [game, coupleId, user?.id, round]);
+  }, [game, coupleId, user?.id, partnerId, round]);
 
   if (!game) return <div className="screen-page"><h1>Game not found</h1><button className="text-button" onClick={() => navigate("/games")}><ArrowLeft size={16} /> All games</button></div>;
 
@@ -67,9 +65,6 @@ export default function GamePlay() {
   async function refreshPartnerAnswer() {
     setRefreshing(true);
     try {
-      const partnerId = user.id === useStore.getState().coupleOwnerId
-        ? useStore.getState().couple?.partnerId
-        : useStore.getState().coupleOwnerId;
       const { data, error: readError } = await requireSupabase().from("couple_game_answers")
         .select("answer").eq("couple_id", coupleId).eq("game_id", game.id).eq("round", round).eq("player_id", partnerId).maybeSingle();
       if (readError) throw readError;

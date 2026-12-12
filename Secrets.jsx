@@ -122,7 +122,7 @@ export default function Secrets() {
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const hash = await hashPasscode(code, salt);
         const { error: insertError } = await requireSupabase().from("secret_vault_settings").insert({
-          couple_id: coupleId, passcode_salt: toBase64(salt), passcode_hash: toBase64(hash)
+          couple_id: coupleId, created_by: user.id, passcode_salt: toBase64(salt), passcode_hash: toBase64(hash)
         });
         if (insertError) {
           if (insertError.code === "23505") {

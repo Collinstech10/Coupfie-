@@ -6,7 +6,6 @@ import { requireSupabase } from "./supabase";
 export default function Settings() {
   const signOut = useStore(s => s.signOut);
   const updateSettings = useStore(s => s.updateSettings);
-  const updateCouple = useStore(s => s.updateCouple);
   const settings = useStore(s => s.settings);
   const user = useStore(s => s.user);
   const couple = useStore(s => s.couple);
@@ -14,8 +13,6 @@ export default function Settings() {
   const coupleCode = useStore(s => s.coupleCode);
   const updatePassword = useStore(s => s.updatePassword);
   const [name, setName] = useState(user?.user_metadata?.display_name || "");
-  const [nameA, setNameA] = useState(couple?.nameA || "");
-  const [nameB, setNameB] = useState(couple?.nameB || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,11 +27,6 @@ export default function Settings() {
     document.documentElement.dataset.theme = settings.theme || "light";
   }, [settings.theme]);
 
-  useEffect(() => {
-    setNameA(couple?.nameA || "");
-    setNameB(couple?.nameB || "");
-  }, [couple?.nameA, couple?.nameB]);
-
   async function saveProfile(event) {
     event.preventDefault();
     setBusy(true); setError(""); setMessage("");
@@ -45,27 +37,10 @@ export default function Settings() {
       if (profileError) throw profileError;
       const { error: authError } = await db.auth.updateUser({ data: { display_name: name.trim() } });
       if (authError) throw authError;
+      if (coupleId) await useStore.getState().loadCouple(coupleId);
       setMessage("Profile updated.");
     } catch (cause) {
       setError(cause.message || "Could not update your profile.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function saveCouple(event) {
-    event.preventDefault();
-    setBusy(true); setError(""); setMessage("");
-    try {
-      if (!nameA.trim() || !nameB.trim()) throw new Error("Both partner names are required.");
-      if (!coupleId) throw new Error("You need a shared space before editing partner names.");
-      const db = requireSupabase();
-      const { error: coupleError } = await db.from("couples").update({ name_a: nameA.trim(), name_b: nameB.trim() }).eq("id", coupleId);
-      if (coupleError) throw coupleError;
-      updateCouple({ nameA: nameA.trim(), nameB: nameB.trim() });
-      setMessage("Shared space updated.");
-    } catch (cause) {
-      setError(cause.message || "Could not update your shared space.");
     } finally {
       setBusy(false);
     }
@@ -119,13 +94,11 @@ export default function Settings() {
       </section>
 
       {coupleId && <section className="settings-section">
-        <div className="settings-section-heading"><Heart size={18} /><div><b>Your shared space</b><small>The two names in your story</small></div></div>
-        <form className="settings-form settings-couple-form" onSubmit={saveCouple}>
-          <label>First name<input value={nameA} onChange={event => setNameA(event.target.value)} maxLength={60} required /></label>
-          <label>Partner name<input value={nameB} onChange={event => setNameB(event.target.value)} maxLength={60} required /></label>
+        <div className="settings-section-heading"><Heart size={18} /><div><b>Your shared space</b><small>Your names come from your profiles</small></div></div>
+        <div className="settings-form settings-couple-form">
+          <p className="muted">{couple?.nameA && couple?.nameB ? `${couple.nameA} & ${couple.nameB}. ` : ""}Each of you changes your own name under Personal profile.</p>
           {coupleCode && <button type="button" className="couple-code-setting" onClick={copyCode}><span><small>COUPLE CODE</small><b>{coupleCode}</b></span><ChevronRight size={17} /></button>}
-          <button className="settings-save" disabled={busy}>Save shared names</button>
-        </form>
+        </div>
       </section>}
 
       <section className="settings-section">

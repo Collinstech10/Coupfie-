@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { Plus, X, Camera, Heart, Download, Video, Search, ImagePlus } from "lucide-react";
+import { Plus, X, Camera, Heart, Download, Video, Search, ImagePlus, Trash2 } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 
 export default function Memories() {
   const memories = useStore(s => s.memories);
   const add = useStore(s => s.addMemory);
+  const user = useStore(s => s.user);
+  const removeMemoryFromStore = useStore(s => s.deleteMemory);
   const coupleId = useStore(s => s.coupleId);
   const [filter, setFilter] = useState("All");
   const [open, setOpen] = useState(false);
@@ -91,6 +93,17 @@ export default function Memories() {
     }
   }
 
+  async function removeMemory(item) {
+    if (!window.confirm("Delete this memory for both of you? This can't be undone.")) return;
+    try {
+      setError("");
+      await removeMemoryFromStore(item);
+      setViewer(null);
+    } catch (cause) {
+      setError(cause.message || "Could not delete this memory.");
+    }
+  }
+
   async function downloadMedia(item) {
     const url = mediaUrls[item.id];
     if (!url) return;
@@ -125,7 +138,7 @@ export default function Memories() {
         const isVideo = item.media_type?.startsWith("video/") || item.type?.toLowerCase() === "video";
         return <article className="memory-card" key={item.id}>
           {mediaUrl ? isVideo ? <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><video className="memory-media" src={mediaUrl} muted playsInline preload="metadata" /></button> : <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><img src={mediaUrl} alt={item.title} /></button> : <div className="memory-placeholder">{isVideo ? <Video /> : <Heart fill="currentColor" />}</div>}
-          <div><span>{item.type || "Note"} · {item.at ? new Date(`${item.at}T12:00:00`).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}{mediaUrl && <button type="button" className="memory-download" onClick={() => downloadMedia(item)}><Download size={15} /> Download</button>}</div>
+          <div><span>{item.type || "Note"} · {item.at ? new Date(`${item.at}T12:00:00`).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}{mediaUrl && <button type="button" className="memory-download" onClick={() => downloadMedia(item)}><Download size={15} /> Download</button>}{item.creator_id === user?.id && <button type="button" className="memory-download" onClick={() => removeMemory(item)}><Trash2 size={15} /> Delete</button>}</div>
         </article>;
       })}</div> : memories.length ? <div className="memory-empty"><Search size={24} /><b>No moments match that</b><span>Try a different search or filter.</span><button type="button" className="memory-clear-filter" onClick={() => { setQuery(""); setFilter("All"); }}>Show all memories</button></div> : <div className="memory-empty"><Camera size={24} /><b>Your story, in little moments</b><span>Add your first photo, video, or note. You’ll both be able to come back to it.</span><button type="button" className="memory-first-add" onClick={() => setOpen(true)}><ImagePlus size={16} /> Add your first memory</button></div>}
       {error && !open && <div className="auth-error" role="alert">{error}</div>}

@@ -3,6 +3,34 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { createSeed } from "./seed";
 import { requireSupabase } from "./supabase";
 
+const explainError = error => {
+  const text = String(error?.message || error?.error || error || "");
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(text)) return "Couldn't reach the server. Check your connection and try again. On a weak signal, try Wi-Fi or a smaller photo.";
+  if (/row-level security|not authorized|unauthorized|permission denied/i.test(text)) return "You don't have permission to do that. Try signing out and back in.";
+  if (/bucket not found/i.test(text)) return "Photo storage isn't set up correctly yet.";
+  if (/too large|exceeded the maximum|payload/i.test(text)) return "That file is too large. Choose one under 25 MB.";
+  if (/mime type|not supported|invalid.*type/i.test(text)) return "That file type isn't supported. Use a JPG, PNG, WebP, GIF, HEIC, MP4, WebM or MOV file.";
+  return text || "Something went wrong. Please try again.";
+};
+
+const compressImage = async file => {
+  try {
+    if (!file.type.startsWith("image/") || /gif|heic|heif/i.test(file.type) || file.size < 600 * 1024) return file;
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+};
+
+
 let realtimeChannel;
 
 export const useStore = create(persist((set, get) => ({
@@ -73,8 +101,8 @@ export const useStore = create(persist((set, get) => ({
       onboarded: true,
       couple: {
         ...s.couple,
-        nameA: couple.name_a,
-        nameB: couple.name_b,
+        nameA: isOwner ? myName : partnerName,
+        nameB: isOwner ? partnerName : myName,
         myName,
         partnerName,
         joined: Boolean(couple.partner_id),
@@ -181,11 +209,12 @@ export const useStore = create(persist((set, get) => ({
     if (error) throw error;
   },
 
-  sendChatMedia: async (file, caption = "") => {
+  sendChatMedia: async (originalFile, caption = "") => {
     const { coupleId, user } = get();
     if (!coupleId || !user) throw new Error("Create or join a shared space first.");
-    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) throw new Error("Choose a photo or video.");
-    if (file.size > 25 * 1024 * 1024) throw new Error("Choose a photo or video smaller than 25 MB.");
+    if (!originalFile.type.startsWith("image/") && !originalFile.type.startsWith("video/")) throw new Error("Choose a photo or video.");
+    if (originalFile.size > 25 * 1024 * 1024) throw new Error("Choose a photo or video smaller than 25 MB.");
+    const file = await compressImage(originalFile);
     const db = requireSupabase();
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120);
     const mediaPath = `${coupleId}/${crypto.randomUUID()}-${safeName}`;
@@ -194,7 +223,7 @@ export const useStore = create(persist((set, get) => ({
       upsert: false,
       contentType: file.type
     });
-    if (uploadError) throw uploadError;
+    if (uploadError) throw new Error(explainError(uploadError));
     const type = file.type.startsWith("video/") ? "video" : "image";
     const clean = caption.trim();
     const { error } = await db.from("messages").insert({
@@ -205,7 +234,7 @@ export const useStore = create(persist((set, get) => ({
       media_path: mediaPath,
       media_type: file.type
     });
-    if (error) throw error;
+    if (error) throw new Error(explainError(error));
   },
 
   addMemory: async memory => {
@@ -215,7 +244,7 @@ export const useStore = create(persist((set, get) => ({
     let mediaType = memory.mediaType || "";
     if (memory.mediaFile) {
       const db = requireSupabase();
-      const file = memory.mediaFile;
+      const file = await compressImage(memory.mediaFile);
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120);
       mediaPath = `${coupleId}/${crypto.randomUUID()}-${safeName}`;
       const { error: uploadError } = await db.storage.from("couple-memories").upload(mediaPath, file, {
@@ -223,7 +252,7 @@ export const useStore = create(persist((set, get) => ({
         upsert: false,
         contentType: file.type
       });
-      if (uploadError) throw uploadError;
+      if (uploadError) throw new Error(explainError(uploadError));
       mediaType = file.type;
     }
     const { error } = await requireSupabase().from("memories").insert({
@@ -236,7 +265,17 @@ export const useStore = create(persist((set, get) => ({
       type: memory.type || (mediaType.startsWith("video/") ? "video" : mediaType.startsWith("image/") ? "photo" : "note"),
       at: memory.at || new Date().toISOString().slice(0, 10)
     });
-    if (error) throw error;
+    if (error) throw new Error(explainError(error));
+  },
+
+  deleteMemory: async memory => {
+    const db = requireSupabase();
+    const { error } = await db.from("memories").delete().eq("id", memory.id);
+    if (error) throw new Error(explainError(error));
+    if (memory.image && !/^(data:|https?:|blob:)/.test(memory.image)) {
+      await db.storage.from("couple-memories").remove([memory.image]).catch(() => {});
+    }
+    set(state => ({ memories: state.memories.filter(item => item.id !== memory.id) }));
   },
 
   switchPartner: () => {},

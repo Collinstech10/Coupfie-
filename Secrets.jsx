@@ -1,174 +1,187 @@
-import { useEffect, useState } from "react";
-import { LockKeyhole, Lock, Send, Heart, LoaderCircle, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { LockKeyhole, ImagePlus, Video, Clock3, Trash2, RefreshCw, LoaderCircle, Heart, X } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-const encode64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
-const decode64 = value => Uint8Array.from(atob(value), char => char.charCodeAt(0));
-
-async function deriveKey(passcode, salt) {
-  const material = await crypto.subtle.importKey("raw", encoder.encode(passcode), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-}
-
-async function encryptSecret(text, passcode) {
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await deriveKey(passcode, salt);
-  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoder.encode(text));
-  return { version: 1, salt: encode64(salt), iv: encode64(iv), ciphertext: encode64(ciphertext) };
-}
-
-async function decryptSecret(payload, passcode) {
-  const key = await deriveKey(passcode, decode64(payload.salt));
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decode64(payload.iv) }, key, decode64(payload.ciphertext));
-  return decoder.decode(plaintext);
-}
+const BUCKET = "couple-secrets";
+const MAX_BYTES = 50 * 1024 * 1024;
+const EXPIRY_OPTIONS = [
+  { label: "30 seconds", seconds: 30 },
+  { label: "1 minute", seconds: 60 },
+  { label: "5 minutes", seconds: 300 },
+  { label: "1 hour", seconds: 3600 },
+  { label: "24 hours", seconds: 86400 },
+  { label: "7 days", seconds: 604800 }
+];
+const formatRemaining = ms => {
+  if (ms <= 0) return "Expired";
+  const total = Math.ceil(ms / 1000);
+  if (total < 60) return `${total}s`;
+  if (total < 3600) return `${Math.floor(total / 60)}m ${total % 60}s`;
+  if (total < 86400) return `${Math.floor(total / 3600)}h ${Math.floor((total % 3600) / 60)}m`;
+  return `${Math.floor(total / 86400)}d ${Math.floor((total % 86400) / 3600)}h`;
+};
 
 export default function Secrets() {
   const coupleId = useStore(state => state.coupleId);
   const user = useStore(state => state.user);
-  const [passcode, setPasscode] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [secrets, setSecrets] = useState([]);
-  const [error, setError] = useState("");
+  const [items, setItems] = useState([]);
+  const [file, setFile] = useState(null);
+  const [expiry, setExpiry] = useState("300");
+  const [customExpiry, setCustomExpiry] = useState("");
+  const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [confirmPasscode, setConfirmPasscode] = useState("");
-  const [settingUp, setSettingUp] = useState(false);
+  const [error, setError] = useState("");
+  const [preview, setPreview] = useState(null);
 
-  async function loadSecrets(code = passcode) {
+  const loadMedia = useCallback(async () => {
     if (!coupleId) return;
-    const { data, error: queryError } = await requireSupabase().from("secret_messages")
-      .select("id, sender_id, encrypted_payload, created_at")
-      .eq("couple_id", coupleId).order("created_at", { ascending: false }).limit(100);
+    const db = requireSupabase();
+    const { data, error: queryError } = await db.from("secret_media")
+      .select("id,couple_id,sender_id,object_path,mime_type,file_size,expires_at,created_at")
+      .eq("couple_id", coupleId).gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }).limit(100);
     if (queryError) throw queryError;
-    const decrypted = await Promise.all((data || []).map(async row => ({
-      id: row.id,
-      senderId: row.sender_id,
-      createdAt: row.created_at,
-      text: await decryptSecret(row.encrypted_payload, code)
-    })));
-    setSecrets(decrypted);
-  }
+    const rows = await Promise.all((data || []).map(async row => {
+      const { data: signed, error: signedError } = await db.storage.from(BUCKET).createSignedUrl(row.object_path, 60);
+      if (signedError) return { ...row, signedUrl: null };
+      return { ...row, signedUrl: signed.signedUrl };
+    }));
+    setItems(rows.filter(row => row.signedUrl));
+  }, [coupleId]);
 
-  async function unlock(event) {
+  useEffect(() => {
+    if (!coupleId) return;
+    let active = true;
+    const db = requireSupabase();
+    // Opportunistically sweep expired media whenever either partner opens this page.
+    db.functions.invoke("cleanup-secret-media").catch(() => {});
+    loadMedia().catch(cause => { if (active) setError(cause.message || "Could not load your private media."); });
+    const channel = db.channel(`secret-media-${coupleId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "secret_media", filter: `couple_id=eq.${coupleId}` }, () => {
+        if (active) loadMedia().catch(() => {});
+      }).subscribe();
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => { active = false; window.clearInterval(tick); db.removeChannel(channel); };
+  }, [coupleId, loadMedia]);
+
+  const activeItems = useMemo(() => items.filter(item => new Date(item.expires_at).getTime() > now), [items, now]);
+
+  async function sendMedia(event) {
     event.preventDefault();
-    if (passcode.trim().length < 6) { setError("Choose a passcode with at least 6 characters."); return; }
-    if (settingUp && passcode.trim() !== confirmPasscode.trim()) {
-      setError("The passcodes do not match.");
-      return;
+    if (!file || !user?.id || !coupleId) return;
+    if (file.size > MAX_BYTES) { setError("Choose a file smaller than 50 MB."); return; }
+    if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) {
+      setError("Only photos and videos are supported."); return;
+    }
+    let expiresAt;
+    if (expiry === "custom") {
+      expiresAt = new Date(customExpiry);
+      if (!customExpiry || Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
+        setError("Choose a future expiry time."); return;
+      }
+      if (expiresAt.getTime() > Date.now() + 30 * 86400000) {
+        setError("Custom expiry must be within the next 30 days."); return;
+      }
+    } else {
+      expiresAt = new Date(Date.now() + Number(expiry) * 1000);
     }
     setBusy(true); setError("");
+    const db = requireSupabase();
+    const objectPath = `${coupleId}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
     try {
-      await loadSecrets(passcode.trim());
-      setPasscode(passcode.trim());
-      setUnlocked(true);
-      sessionStorage.setItem(`coupfie-secret-pin-${coupleId}`, passcode.trim());
-    } catch {
-      setError("That passcode could not open the saved secrets. Check it and try again.");
+      const { error: uploadError } = await db.storage.from(BUCKET).upload(objectPath, file, {
+        contentType: file.type, cacheControl: "0", upsert: false
+      });
+      if (uploadError) throw uploadError;
+      const { error: insertError } = await db.from("secret_media").insert({
+        couple_id: coupleId, sender_id: user.id, object_path: objectPath,
+        mime_type: file.type, file_size: file.size, expires_at: expiresAt.toISOString()
+      });
+      if (insertError) {
+        await db.storage.from(BUCKET).remove([objectPath]);
+        throw insertError;
+      }
+      setFile(null); setCustomExpiry(""); setExpiry("300");
+      const picker = document.getElementById("secret-media-file");
+      if (picker) picker.value = "";
+      await loadMedia();
+    } catch (cause) {
+      setError(cause.message || "Could not send this media. Please try again.");
     } finally { setBusy(false); }
   }
 
-  async function sendSecret(event) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || !user?.id || !coupleId) return;
+  async function deleteOwn(item) {
+    if (item.sender_id !== user?.id) return;
     setBusy(true); setError("");
     try {
-      const encryptedPayload = await encryptSecret(text, passcode);
-      const { error: insertError } = await requireSupabase().from("secret_messages").insert({
-        couple_id: coupleId,
-        sender_id: user.id,
-        encrypted_payload: encryptedPayload
-      });
-      if (insertError) throw insertError;
-      setDraft("");
-      await loadSecrets();
-    } catch (cause) { setError(cause.message || "Could not send this secret."); }
+      const db = requireSupabase();
+      const { error: storageError } = await db.storage.from(BUCKET).remove([item.object_path]);
+      if (storageError) throw storageError;
+      const { error: rowError } = await db.from("secret_media").delete().eq("id", item.id);
+      if (rowError) throw rowError;
+      setItems(current => current.filter(entry => entry.id !== item.id));
+      if (preview?.id === item.id) setPreview(null);
+    } catch (cause) { setError(cause.message || "Could not delete this media."); }
     finally { setBusy(false); }
   }
 
   async function refresh() {
     setRefreshing(true); setError("");
-    try { await loadSecrets(); }
-    catch { setError("Could not unlock these secrets. Confirm you and your partner use the same passcode."); }
+    try { await loadMedia(); }
+    catch (cause) { setError(cause.message || "Could not refresh your secret space."); }
     finally { setRefreshing(false); }
   }
 
-  function lockVault() {
-    setUnlocked(false);
-    setPasscode("");
-    setConfirmPasscode("");
-    setDraft("");
-    setSecrets([]);
-    setError("");
-    sessionStorage.removeItem(`coupfie-secret-pin-${coupleId}`);
-  }
-
-  useEffect(() => {
-    if (!coupleId) return;
-    let active = true;
-    requireSupabase().from("secret_messages")
-      .select("id", { count: "exact", head: true })
-      .eq("couple_id", coupleId)
-      .then(({ count, error }) => {
-        if (!active || error) return;
-        setSettingUp((count || 0) === 0);
-        const savedPin = sessionStorage.getItem(`coupfie-secret-pin-${coupleId}`);
-        if (savedPin) {
-          setPasscode(savedPin);
-          loadSecrets(savedPin).then(() => setUnlocked(true)).catch(() => {
-            sessionStorage.removeItem(`coupfie-secret-pin-${coupleId}`);
-            setPasscode("");
-          });
-        }
-      });
-    return () => { active = false; };
-  }, [coupleId]);
-
-  useEffect(() => {
-    if (!unlocked || !coupleId) return;
-    const db = requireSupabase();
-    let active = true;
-    const channel = db.channel(`secrets-${coupleId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "secret_messages", filter: `couple_id=eq.${coupleId}` }, async () => {
-        if (active) { try { await loadSecrets(); } catch { /* A newly added item may use another passcode. */ } }
-      }).subscribe();
-    return () => { active = false; db.removeChannel(channel); };
-  }, [unlocked, coupleId]);
-
-  if (!coupleId) return <div className="screen-page"><div className="eyebrow">PRIVATE FOR TWO</div><h1>Your secret space</h1><p className="muted">Pair your accounts first to share encrypted notes with your person.</p></div>;
+  if (!coupleId) return <div className="screen-page"><div className="eyebrow">PRIVATE FOR TWO</div><h1>Your secret space</h1><p className="muted">Pair your accounts first to share private media with your person.</p></div>;
 
   return (
     <div className="screen-page secrets-page">
       <div className="secret-lock-mark"><LockKeyhole size={23} /></div>
-      <div className="eyebrow">PRIVATE FOR TWO</div>
+      <div className="eyebrow">JUST FOR THE TWO OF YOU</div>
       <h1>Your secret <em>space.</em></h1>
-      <p className="muted">Private notes for you and your person, protected with a passcode you share with each other.</p>
-      {!unlocked ? <form className="secret-lock-card" onSubmit={unlock}>
-        <label htmlFor="secret-passcode">{settingUp ? "Create your shared passcode" : "Enter your shared passcode"}</label>
-        <input id="secret-passcode" type="password" autoComplete={settingUp ? "new-password" : "current-password"} minLength={6} maxLength={128} value={passcode} onChange={event => setPasscode(event.target.value)} placeholder="At least 6 characters" required />
-        {settingUp && <><label htmlFor="secret-passcode-confirm">Confirm passcode</label><input id="secret-passcode-confirm" type="password" autoComplete="new-password" minLength={6} maxLength={128} value={confirmPasscode} onChange={event => setConfirmPasscode(event.target.value)} placeholder="Repeat the passcode" required /></>}
-        <small>{settingUp ? "This passcode is not sent by the app. Share it with your partner privately." : "Use the same passcode created by you and your partner."} It is never saved or sent to the server. If you forget it, saved notes cannot be recovered.</small>
-        {settingUp && <button type="button" className="secret-mode-button" onClick={() => setSettingUp(false)}>I already created a passcode</button>}
+      <p className="muted">A private place for photos and videos meant only for you and your person. Every share has its own expiry timer.</p>
+
+      <form className="secret-compose" onSubmit={sendMedia}>
+        <label htmlFor="secret-media-file">Choose a photo or video</label>
+        <label className="secret-media-picker" htmlFor="secret-media-file">
+          {file ? <><Heart size={19} /> <span>{file.name}</span></> : <><ImagePlus size={20} /> <span>Tap to choose media</span></>}
+        </label>
+        <input id="secret-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,video/mp4,video/webm,video/quicktime" onChange={event => setFile(event.target.files?.[0] || null)} />
+        {file && <small>{(file.size / 1024 / 1024).toFixed(1)} MB · {file.type.startsWith("video/") ? "Video" : "Photo"}</small>}
+        <label htmlFor="secret-expiry">When should it disappear?</label>
+        <select id="secret-expiry" value={expiry} onChange={event => setExpiry(event.target.value)}>
+          {EXPIRY_OPTIONS.map(option => <option key={option.seconds} value={String(option.seconds)}>{option.label}</option>)}
+          <option value="custom">Choose date & time</option>
+        </select>
+        {expiry === "custom" && <input type="datetime-local" value={customExpiry} min={new Date(Date.now() + 60000).toISOString().slice(0, 16)} onChange={event => setCustomExpiry(event.target.value)} required />}
+        <small>Media disappears from the vault when its timer ends. Expired files are permanently purged by the secure cleanup process. Save or screen-recording outside Coupfie cannot be technically prevented.</small>
         {error && <div className="auth-error" role="alert">{error}</div>}
-        <button className="btn btn-primary btn-wide" disabled={busy}>{busy ? <><LoaderCircle size={17} className="spin" /> Checking…</> : <><Lock size={16} /> {settingUp ? "Create & unlock" : "Unlock secret space"}</>}</button>
-      </form> : <>
-        <div className="secret-vault-toolbar"><span><Lock size={15} /> Unlocked on this device</span><button type="button" onClick={lockVault}>Lock</button></div>
-        <form className="secret-compose" onSubmit={sendSecret}>
-          <label htmlFor="secret-draft">Write a private note</label>
-          <textarea id="secret-draft" value={draft} onChange={event => setDraft(event.target.value)} maxLength={3000} placeholder="A thought just for the two of you…" required />
-          {error && <div className="auth-error" role="alert">{error}</div>}
-          <button className="btn btn-primary btn-wide" disabled={busy || !draft.trim()}>{busy ? <><LoaderCircle size={17} className="spin" /> Encrypting and sending…</> : <><Send size={16} /> Send encrypted secret</>}</button>
-        </form>
-        <div className="secret-list-heading"><h2>Shared secrets</h2><button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh secrets"><RefreshCw size={16} className={refreshing ? "spin" : ""} /></button></div>
-        {secrets.length ? <div className="secret-list">{secrets.map(item => <article className="secret-card" key={item.id}><div className="secret-card-meta"><Heart size={14} fill="currentColor" /><span>{item.senderId === user?.id ? "You" : "Your person"} · {new Date(item.createdAt).toLocaleString()}</span></div><p>{item.text}</p></article>)}</div> : <div className="memory-empty"><LockKeyhole size={23} /><b>No secrets yet</b><span>Send a note to start your private space.</span></div>}
-        <p className="secret-encryption-note">Notes are encrypted on your device before they are saved. The passcode is not stored, so keep it somewhere safe.</p>
-      </>}
+        <button className="btn btn-primary btn-wide" disabled={busy || !file}>
+          {busy ? <><LoaderCircle size={17} className="spin" /> Sending privately…</> : <><LockKeyhole size={16} /> Send to our secret space</>}
+        </button>
+      </form>
+
+      <div className="secret-list-heading"><h2>Private moments</h2><button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh secret media"><RefreshCw size={16} className={refreshing ? "spin" : ""} /></button></div>
+      {activeItems.length ? <div className="secret-list">
+        {activeItems.map(item => <article className="secret-card secret-media-card" key={item.id}>
+          <button type="button" className="secret-media-preview" onClick={() => setPreview(item)}>
+            {item.mime_type.startsWith("video/") ? <><video src={item.signedUrl} muted playsInline preload="metadata" /><span className="secret-video-overlay"><Video size={22} /> Play privately</span></> : <img src={item.signedUrl} alt="Private shared moment" loading="lazy" />}
+          </button>
+          <div className="secret-card-meta"><Heart size={14} fill="currentColor" /><span>{item.sender_id === user?.id ? "You sent this" : "Your person sent this"}</span></div>
+          <div className="secret-media-footer"><span><Clock3 size={14} /> Disappears in {formatRemaining(new Date(item.expires_at).getTime() - now)}</span>
+            {item.sender_id === user?.id && <button type="button" onClick={() => deleteOwn(item)} disabled={busy} aria-label="Delete media now"><Trash2 size={15} /></button>}
+          </div>
+        </article>)}
+      </div> : <div className="memory-empty"><LockKeyhole size={23} /><b>No private moments yet</b><span>Send a photo or video to start your shared secret space.</span></div>}
+
+      {preview && new Date(preview.expires_at).getTime() > now && <div className="secret-lightbox" role="dialog" aria-modal="true" aria-label="Private media viewer">
+        <button type="button" className="secret-lightbox-close" onClick={() => setPreview(null)} aria-label="Close"><X size={22} /></button>
+        {preview.mime_type.startsWith("video/") ? <video src={preview.signedUrl} controls autoPlay playsInline controlsList="nodownload" /> : <img src={preview.signedUrl} alt="Private shared moment" />}
+        <div className="secret-lightbox-timer"><Clock3 size={15} /> Expires in {formatRemaining(new Date(preview.expires_at).getTime() - now)}</div>
+      </div>}
+      <p className="secret-encryption-note">Only your paired accounts can access this private bucket. Signed viewing links are short-lived. Expiry hides media immediately; the server cleanup removes the stored file.</p>
     </div>
   );
 }

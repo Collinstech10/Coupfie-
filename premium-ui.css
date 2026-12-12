@@ -771,3 +771,9 @@ html[data-theme="night"] .bottom-nav .nav-item.active { background:#523541!impor
  .bottom-nav .nav-item { font-size:8px;gap:4px; }
  .bottom-nav .nav-item svg { width:18px;height:18px; }
 }
+
+/* Keep the floating dock clear of the device home indicator. */
+.bottom-nav { bottom:calc(8px + env(safe-area-inset-bottom))!important; padding-bottom:calc(7px + env(safe-area-inset-bottom))!important; }
+@media(max-width:380px) {
+  .bottom-nav { bottom:calc(8px + env(safe-area-inset-bottom))!important; padding-bottom:calc(6px + env(safe-area-inset-bottom))!important; }
+}

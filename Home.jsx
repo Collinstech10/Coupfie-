@@ -122,21 +122,47 @@ export default function Home() {
   const myAnswer = dailyPrompt ? (user?.id === ownerId ? dailyPrompt.answer_a : dailyPrompt.answer_b) : "";
   const partnerAnswer = dailyPrompt ? (user?.id === ownerId ? dailyPrompt.answer_b : dailyPrompt.answer_a) : "";
 
-  return <div className="home-page">
-    <div className="home-greeting"><div><div className="eyebrow">{dateLabel}</div><h1>Hey, {couple.myName || couple.nameA || "love"} <span>☀️</span></h1><p className="muted">A little moment for you two.</p></div><div className="couple-avatars"><span>{couple.avatarA}</span><span>{couple.avatarB}</span></div></div>
-    <div className="together-card"><div className="together-top"><span className="pill pill-light"><Heart size={12} fill="currentColor" /> YOUR STORY</span><span className="sparkle">✦</span></div><div className="together-count">{days} <small>{days === 1 ? "day" : "days"}</small></div><p>of choosing each other, {couple.nameA} & {couple.nameB}.</p><div className="together-bottom"><span>Still writing the best parts.</span><span>♡</span></div></div>
-    <div className="section-heading"><div><div className="eyebrow">A QUESTION FOR TODAY</div><h2>Little things, big feelings.</h2></div><Sparkles color="#ff8b80" /></div>
-    <div className="prompt-card">
-      <div className="prompt-number">TODAY'S PROMPT · {localDate(today)}</div>
-      {promptLoading ? <p>Loading today's question…</p> : dailyPrompt ? <>
-        <h3>{dailyPrompt.question}</h3>
-        {myAnswer ? <div className="answer-saved">Your answer: “{myAnswer}”</div> : <div className="answer-row"><input value={value} onChange={event => setValue(event.target.value)} maxLength={1000} placeholder="Tell them what you think…" /><button disabled={!value.trim() || promptBusy} onClick={submitPrompt}>{promptBusy ? "Saving…" : "Send"}</button></div>}
-        <div className="answer-saved">{partnerAnswer ? "Your partner answered: “" + partnerAnswer + "”" : "Your partner's answer is still waiting 💗"}</div>
-      </> : <p>Today's question isn't available right now.</p>}
-      {promptError && <small className="auth-error" role="alert">{promptError}</small>}
-    </div>
-    <div className="section-heading"><h2>Your space</h2><span className="muted tiny">MAKE A MOMENT</span></div>
-    <div className="quick-grid"><Link to="/chat" className="quick-tile tile-coral"><MessageCircle /><b>Chat</b><small>Say it all</small><ArrowUpRight /></Link><Link to="/call" className="quick-tile tile-plum"><Phone /><b>Call</b><small>Voice or video</small><ArrowUpRight /></Link><Link to="/games" className="quick-tile tile-mint"><Gamepad2 /><b>Play</b><small>Just for fun</small><ArrowUpRight /></Link><Link to="/memories" className="quick-tile tile-yellow"><Images /><b>Memories</b><small>Keep the good bits</small><ArrowUpRight /></Link></div>
-    <Link to="/location" className="location-strip"><span className="location-icon"><MapPin /></span><span><b>Little check-in</b><small>Share your location privately</small></span><ArrowUpRight /></Link>
+  return <div className="home-page home-redesign">
+    <section className="home-hero">
+      <div className="home-hero-copy">
+        <div className="eyebrow home-date">{dateLabel}</div>
+        <h1>Hey, {couple.myName || couple.nameA || "love"} <span aria-hidden="true">✦</span></h1>
+        <p>A little moment for the two of you.</p>
+      </div>
+      <div className="couple-avatars home-avatars" aria-label="You and your partner">
+        <span>{couple.avatarA}</span><span>{couple.avatarB}</span>
+      </div>
+    </section>
+    <section className="together-card together-card-v2">
+      <div className="together-top"><span className="pill pill-light"><Heart size={13} fill="currentColor" /> YOUR STORY</span><span className="story-sparkle" aria-hidden="true">✦</span></div>
+      <div className="together-count">{days}<small>{days === 1 ? "day" : "days"} together</small></div>
+      <p className="story-caption">of choosing each other, <strong>{couple.nameA}</strong> &amp; <strong>{couple.nameB}</strong>.</p>
+      <div className="together-bottom"><span>Still writing the best parts.</span><span aria-hidden="true">♡</span></div>
+    </section>
+    <section className="home-section prompt-section">
+      <div className="section-heading home-section-heading">
+        <div><div className="eyebrow">A QUESTION FOR TODAY</div><h2>Little things, big feelings.</h2></div>
+        <span className="section-icon"><Sparkles size={21}/></span>
+      </div>
+      <div className="prompt-card prompt-card-v2">
+        <div className="prompt-number">TODAY'S PROMPT <span>·</span> {localDate(today)}</div>
+        {promptLoading ? <p>Finding today's question…</p> : dailyPrompt ? <>
+          <h3>{dailyPrompt.question}</h3>
+          {myAnswer ? <div className="answer-saved"><span className="answer-label">YOUR ANSWER</span><p>“{myAnswer}”</p></div> : <div className="answer-row"><input value={value} onChange={event => setValue(event.target.value)} maxLength={1000} placeholder="Tell them what you think…" /><button disabled={!value.trim() || promptBusy} onClick={submitPrompt}>{promptBusy ? "Saving…" : "Send"}</button></div>}
+          <div className="answer-saved partner-answer-saved"><span className="answer-label">THEIR ANSWER</span><p>{partnerAnswer ? "“" + partnerAnswer + "”" : "Your partner's answer is still waiting 💗"}</p></div>
+        </> : <p>Today's question isn't available right now.</p>}
+        {promptError && <small className="auth-error" role="alert">{promptError}</small>}
+      </div>
+    </section>
+    <section className="home-section">
+      <div className="section-heading home-section-heading space-heading"><div><div className="eyebrow">MADE FOR TWO</div><h2>Your space</h2></div><span className="muted tiny">MAKE A MOMENT</span></div>
+      <div className="quick-grid home-quick-grid">
+        <Link to="/chat" className="quick-tile tile-coral"><span className="tile-icon"><MessageCircle/></span><b>Chat</b><small>Say it all</small><ArrowUpRight className="tile-arrow"/></Link>
+        <Link to="/call" className="quick-tile tile-plum"><span className="tile-icon"><Phone/></span><b>Call</b><small>Voice or video</small><ArrowUpRight className="tile-arrow"/></Link>
+        <Link to="/games" className="quick-tile tile-mint"><span className="tile-icon"><Gamepad2/></span><b>Play</b><small>Just for fun</small><ArrowUpRight className="tile-arrow"/></Link>
+        <Link to="/memories" className="quick-tile tile-yellow"><span className="tile-icon"><Images/></span><b>Memories</b><small>Keep the good bits</small><ArrowUpRight className="tile-arrow"/></Link>
+      </div>
+      <Link to="/location" className="location-strip home-location-strip"><span className="location-icon"><MapPin/></span><span><b>Little check-in</b><small>Share your location privately</small></span><ArrowUpRight/></Link>
+    </section>
   </div>;
 }

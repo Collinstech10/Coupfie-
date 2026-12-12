@@ -674,3 +674,43 @@ button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
   .settings-section{padding:16px!important}
   .secret-card.secret-media-card{padding:10px!important}
 }
+
+/* Night theme: keep home-screen text readable on the dark canvas. */
+:root[data-theme="night"] .home-page,
+:root[data-theme="night"] .home-page p,
+:root[data-theme="night"] .home-page .muted,
+:root[data-theme="night"] .home-page .section-heading,
+:root[data-theme="night"] .home-page .section-heading h2,
+:root[data-theme="night"] .home-page h1,
+:root[data-theme="night"] .home-page h2,
+:root[data-theme="night"] .home-page h3 {
+  color: #f4eaf0 !important;
+}
+:root[data-theme="night"] .home-page .eyebrow,
+:root[data-theme="night"] .home-page .step-label {
+  color: #d9a1ad !important;
+}
+:root[data-theme="night"] .home-page .home-greeting h1 {
+  color: #fff5f7 !important;
+  text-shadow: 0 2px 18px rgba(233,111,112,.12);
+}
+:root[data-theme="night"] .home-page .section-heading h2 {
+  color: #f4eaf0 !important;
+}
+:root[data-theme="night"] .home-page .prompt-card,
+:root[data-theme="night"] .home-page .prompt-card h3,
+:root[data-theme="night"] .home-page .prompt-card p,
+:root[data-theme="night"] .home-page .prompt-card span {
+  color: #302737 !important;
+}
+:root[data-theme="night"] .home-page .together-card,
+:root[data-theme="night"] .home-page .together-card * {
+  color: #fffaf9;
+}
+:root[data-theme="night"] .home-page .together-card .eyebrow {
+  color: rgba(255,255,255,.88) !important;
+}
+:root[data-theme="night"] .home-page .quick-tile.tile-plum,
+:root[data-theme="night"] .home-page .quick-tile.tile-plum * {
+  color: #fff7fa !important;
+}

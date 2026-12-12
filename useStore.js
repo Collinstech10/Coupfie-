@@ -42,9 +42,10 @@ export const useStore = create(persist((set, get) => ({
   coupleOwnerId: null,
   syncReady: false,
 
-  setAuth: ({ session }) => set({ session, user: session?.user || null }),
+  setAuth: ({ session }) => set({ session, user: session?.user || null, syncReady: !session }),
 
   initSupabase: async () => {
+    set({ syncReady: false });
     const db = requireSupabase();
     const { data: { session } } = await db.auth.getSession();
     set({ session, user: session?.user || null });

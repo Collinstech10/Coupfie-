@@ -83,8 +83,9 @@ export default function AuthGate({ children }) {
       } else if (mode === "signup") {
         if (!name.trim()) throw new Error("Enter your name");
         if (password.length < 6) throw new Error("Password must be at least 6 characters");
-        const { error: createError } = await signUp(email, password, name);
+        const { data, error: createError } = await signUp(email, password, name);
         if (createError) throw createError;
+        if (!data?.session) setSuccess("Account created. Check your email for the confirmation link, then come back to log in.");
       } else {
         const { error: loginError } = await signIn(email, password);
         if (loginError) throw loginError;

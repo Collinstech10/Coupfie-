@@ -43,7 +43,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${noNav ? "app-shell-public" : "app-shell-member"}`}>
       <header className="topbar">
         <div className="brand-mark"><Heart size={18} fill="currentColor" /><span>coupfie</span></div>
         {!noNav && <div className="topbar-actions"><span className="layout-couple">{couple.nameA && couple.nameB ? `${couple.nameA} & ${couple.nameB}` : "Your space"}</span><button className="logout-button" type="button" onClick={logout} title="Log out"><LogOut size={17} /><span>Log out</span></button></div>}

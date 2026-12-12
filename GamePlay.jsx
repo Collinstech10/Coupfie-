@@ -18,7 +18,7 @@ export default function GamePlay() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const partnerName = user?.id === useStore.getState().coupleOwnerId ? (couple.nameB || "Your partner") : (couple.nameA || "Your partner");
+  const partnerName = couple.partnerName || (user?.id === useStore.getState().coupleOwnerId ? couple.nameB : couple.nameA) || "Your partner";
 
   useEffect(() => {
     if (!game || !coupleId || !user?.id) return;

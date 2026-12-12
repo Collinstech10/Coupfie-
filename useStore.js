@@ -53,6 +53,13 @@ export const useStore = create(persist((set, get) => ({
     if (error) throw error;
     if (!couple) { set({ coupleId: null, coupleCode: null, coupleOwnerId: null, syncReady: true, onboarded: false }); return; }
 
+    const { data: members } = await db.from("profiles").select("id, display_name").eq("couple_id", coupleId);
+    const meRow = (members || []).find(row => row.id === user?.id);
+    const otherRow = (members || []).find(row => row.id !== user?.id);
+    const isOwner = couple.owner_id === user?.id;
+    const myName = meRow?.display_name || (isOwner ? couple.name_a : couple.name_b) || "";
+    const partnerName = otherRow?.display_name || (isOwner ? couple.name_b : couple.name_a) || "";
+
     const [{ data: messages }, { data: memories }] = await Promise.all([
       db.from("messages").select("*").eq("couple_id", coupleId).order("created_at", { ascending: true }),
       db.from("memories").select("*").eq("couple_id", coupleId).order("created_at", { ascending: false })
@@ -68,6 +75,8 @@ export const useStore = create(persist((set, get) => ({
         ...s.couple,
         nameA: couple.name_a,
         nameB: couple.name_b,
+        myName,
+        partnerName,
         joined: Boolean(couple.partner_id),
         createdAt: couple.created_at
       },

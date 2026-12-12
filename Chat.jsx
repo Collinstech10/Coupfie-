@@ -164,7 +164,7 @@ export default function Chat() {
   if (!syncReady) return <LoadingScreen title="Opening your conversation" detail="Bringing your shared moments together…" />;
   if (!coupleId) return <div className="screen-page chat-state"><h1>Your chat is waiting 💗</h1><p className="muted">Create a shared space or join your partner's invite code before sending messages.</p><Link className="btn btn-primary" to="/onboarding">Set up your space</Link></div>;
 
-  const partnerName = user?.id === ownerId ? couple.nameB : couple.nameA;
+  const partnerName = couple.partnerName || (user?.id === ownerId ? couple.nameB : couple.nameA);
   let previousDay = "";
   return (
     <div className="chat-screen">

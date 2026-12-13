@@ -17,6 +17,15 @@ export default function Layout() {
   const noNav = ["/", "/welcome", "/onboarding", "/invite"].includes(location.pathname);
 
   useEffect(() => {
+    const openFromNotification = event => {
+      const target = event.detail?.url;
+      if (typeof target === "string" && target.startsWith("/")) navigate(target);
+    };
+    window.addEventListener("coupfie:native-push-open", openFromNotification);
+    return () => window.removeEventListener("coupfie:native-push-open", openFromNotification);
+  }, [navigate]);
+
+  useEffect(() => {
     if (!coupleId || !user?.id) return;
 
     let syncTimer;

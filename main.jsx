@@ -2,7 +2,6 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
-import ChristmasSeason from "./ChristmasSeason";
 import { initializeNativePushListeners } from "./native/pushNotifications";
 import UpdateBanner, { announceUpdate } from "./UpdateBanner";
 import "./index.css";
@@ -43,5 +42,5 @@ const updateSW = registerSW({
   }
 });
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode><App /><ChristmasSeason /><UpdateBanner /></React.StrictMode>
+  <React.StrictMode><App /><UpdateBanner /></React.StrictMode>
 );

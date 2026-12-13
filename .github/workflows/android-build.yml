@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "init"
       - "App.jsx"
       - "Settings.jsx"
       - "Layout.jsx"

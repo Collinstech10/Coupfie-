@@ -153,7 +153,8 @@ export const useStore = create(persist((set, get) => ({
         anniversaryDate: couple.anniversary_date || "",
         myBirthday: isOwner ? (couple.birthday_owner || "") : (couple.birthday_partner || ""),
         partnerBirthday: isOwner ? (couple.birthday_partner || "") : (couple.birthday_owner || ""),
-        menuRefreshDays: couple.menu_refresh_days || 7
+        menuRefreshDays: couple.menu_refresh_days || 7,
+        memoryReplayDays: couple.memory_replay_days || 3
       },
       messages: (messages || []).map(row => ({
         id: row.id,

@@ -67,6 +67,7 @@ export default function Moments() {
   const [myBirthday, setMyBirthday] = useState(couple.myBirthday || "");
   const [partnerBirthday, setPartnerBirthday] = useState(couple.partnerBirthday || "");
   const [cycleDays, setCycleDays] = useState(String(couple.menuRefreshDays || 7));
+  const [replayDays, setReplayDays] = useState(String(couple.memoryReplayDays || 3));
   const [savingDates, setSavingDates] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +81,8 @@ export default function Moments() {
     setMyBirthday(couple.myBirthday || "");
     setPartnerBirthday(couple.partnerBirthday || "");
     setCycleDays(String(couple.menuRefreshDays || 7));
-  }, [couple.anniversaryDate, couple.myBirthday, couple.partnerBirthday, couple.menuRefreshDays]);
+    setReplayDays(String(couple.memoryReplayDays || 3));
+  }, [couple.anniversaryDate, couple.myBirthday, couple.partnerBirthday, couple.menuRefreshDays, couple.memoryReplayDays]);
 
   const weekStart = mondayOf(new Date());
   useEffect(() => {
@@ -131,6 +133,7 @@ export default function Moments() {
       const update = {
         anniversary_date: anniversary || null,
         menu_refresh_days: cycle,
+        memory_replay_days: Number(replayDays) === 7 ? 7 : 3,
         [isOwner ? "birthday_owner" : "birthday_partner"]: myBirthday || null,
         [isOwner ? "birthday_partner" : "birthday_owner"]: partnerBirthday || null
       };
@@ -232,6 +235,7 @@ export default function Moments() {
         <label><span><Cake size={15}/> My birthday</span><input type="date" value={myBirthday} onChange={e => setMyBirthday(e.target.value)}/></label>
         <label><span><Cake size={15}/> My partner's birthday</span><input type="date" value={partnerBirthday} onChange={e => setPartnerBirthday(e.target.value)}/></label>
         <label><span><RefreshCw size={15}/> Refresh featured activities</span><select value={cycleDays} onChange={e => setCycleDays(e.target.value)}><option value="3">Every 3 days</option><option value="7">Every 7 days</option></select></label>
+        <label><span><Sparkles size={15}/> Memory Replay frequency</span><select value={replayDays} onChange={e => setReplayDays(e.target.value)}><option value="3">Every 3 days</option><option value="7">Every 7 days</option></select></label>
         <button className="moments-save" type="submit" disabled={savingDates}>{savingDates ? "Saving…" : "Save our dates"} <ChevronRight size={17}/></button>
         <small className="moments-private-note">These dates are shared only inside your private couple space.</small>
       </form>

@@ -37,20 +37,36 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const uploadMemoryFile = async (db, path, file) => {
   let lastError;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       throw new Error("Your phone is offline. Reconnect and try posting the memory again.");
     }
-    const result = await db.storage.from("couple-memories").upload(path, file, {
-      cacheControl: "3600",
-      upsert: false,
-      contentType: file.type
-    });
-    if (!result.error) return;
-    lastError = result.error;
-    const message = String(result.error.message || result.error);
-    if (!/failed to fetch|networkerror|load failed|network request failed|timeout|temporarily unavailable/i.test(message)) break;
-    if (attempt === 0) await wait(900);
+    try {
+      const result = await db.storage.from("couple-memories").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+      });
+      if (!result.error) return;
+      lastError = result.error;
+    } catch (error) {
+      lastError = error;
+    }
+
+    const message = String(lastError?.message || lastError || "");
+    const transient = /failed to fetch|networkerror|load failed|network request failed|timeout|temporarily unavailable|502|503|504/i.test(message);
+    if (!transient) break;
+
+    // A mobile connection can drop after Storage accepted the file but before
+    // the browser receives the response. Confirm the object before retrying
+    // the same path (which would otherwise look like a duplicate upload).
+    try {
+      const { data, error } = await db.storage.from("couple-memories").createSignedUrl(path, 60);
+      if (!error && data?.signedUrl) return;
+    } catch {
+      // Continue with a retry when the confirmation request also loses network.
+    }
+    if (attempt < 2) await wait(800 * (attempt + 1));
   }
   throw new Error(explainError(lastError));
 };

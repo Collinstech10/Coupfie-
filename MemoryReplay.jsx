@@ -4,6 +4,7 @@ import { Heart, Play, Pause, X, ChevronLeft, ChevronRight, Sparkles, Volume2, Vo
 import { useLocation } from "react-router-dom";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
+import "./memory-replay.css";
 
 export default function MemoryReplay() {
   const location = useLocation();

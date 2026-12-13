@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Heart, LogOut, PhoneCall } from "lucide-react";
 import BottomNav from "./BottomNav";
@@ -17,6 +17,21 @@ export default function Layout() {
   const [incoming, setIncoming] = useState(null);
   const ringtoneRef = useRef({ context: null, timer: null, oscillators: [] });
   const noNav = ["/", "/welcome", "/onboarding", "/invite"].includes(location.pathname);
+
+  // Every route starts at the top; do not carry the previous screen's scroll offset.
+  useLayoutEffect(() => {
+    const resetScroll = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      const shell = document.querySelector(".app-shell");
+      if (shell) shell.scrollTop = 0;
+      const page = document.querySelector(".app-shell > .page");
+      if (page) page.scrollTop = 0;
+    };
+    resetScroll();
+    requestAnimationFrame(resetScroll);
+  }, [location.pathname]);
 
   useEffect(() => {
     const openFromNotification = event => {

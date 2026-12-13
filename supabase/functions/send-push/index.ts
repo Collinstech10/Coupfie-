@@ -206,12 +206,14 @@ Deno.serve(async (req: Request) => {
     })(),
   ]);
 
+  const sent = webResult.sent + nativeResult.sent;
+  const failed = webResult.failed + nativeResult.failed;
   return Response.json({
     event: eventType,
     web: webResult,
     native: nativeResult,
-    sent: webResult.sent + nativeResult.sent,
-    failed: webResult.failed + nativeResult.failed,
+    sent,
+    failed,
     removed: webResult.removed + nativeResult.removed,
-  });
+  }, { status: failed > 0 && sent === 0 ? 502 : 200 });
 });

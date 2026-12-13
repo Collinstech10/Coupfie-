@@ -100,7 +100,8 @@ export default function Secrets() {
         if (active) loadMedia().catch(() => {});
       }).subscribe();
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => { active = false; window.clearInterval(tick); db.removeChannel(channel); };
+    const signedUrlRefresh = window.setInterval(() => { if (active) loadMedia().catch(() => {}); }, 45000);
+    return () => { active = false; window.clearInterval(tick); window.clearInterval(signedUrlRefresh); db.removeChannel(channel); };
   }, [coupleId, unlocked, loadMedia]);
 
   useEffect(() => {
@@ -267,14 +268,19 @@ export default function Secrets() {
   );
 
   return (
-    <div className="screen-page secrets-page">
-      <div className="secret-space-heading">
-        <div><div className="secret-lock-mark"><LockKeyhole size={23} /></div><div className="eyebrow">JUST FOR THE TWO OF YOU</div><h1>Your secret <em>space.</em></h1></div>
-        <button type="button" className="secret-lock-button" onClick={lockVault}><Lock size={15} /> Lock</button>
-      </div>
-      <p className="muted">A private place for photos and videos meant only for you and your person. Every share has its own expiry timer.</p>
-
-      <form className="secret-compose" onSubmit={sendMedia}>
+    <div className="screen-page secrets-page secrets-page-redesign">
+      <section className="secret-space-hero">
+        <div className="secret-space-hero-copy">
+          <span className="eyebrow"><LockKeyhole size={12} /> PRIVATE FOR TWO</span>
+          <h1>Our little <em>secret.</em></h1>
+          <p>Photos and videos that stay in your shared space only for as long as you choose.</p>
+          <span className="secret-vault-status"><i /> VAULT UNLOCKED</span>
+        </div>
+        <div className="secret-space-art" aria-hidden="true"><LockKeyhole size={43} /><span>♡</span><i>✦</i></div>
+        <button type="button" className="secret-lock-button secret-lock-button-hero" onClick={lockVault}><Lock size={15} /> Lock vault</button>
+      </section>
+      <div className="secret-section-heading"><span className="eyebrow">SHARE SOMETHING PRIVATE</span><b>Send a disappearing moment</b></div>
+      <form className="secret-compose secret-compose-redesign" onSubmit={sendMedia}>
         <label htmlFor="secret-media-file">Choose a photo or video</label>
         <label className="secret-media-picker" htmlFor="secret-media-file">
           {file ? <><Heart size={19} /> <span>{file.name}</span></> : <><ImagePlus size={20} /> <span>Tap to choose media</span></>}
@@ -294,9 +300,9 @@ export default function Secrets() {
         </button>
       </form>
 
-      <div className="secret-list-heading"><h2>Private moments</h2><button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh secret media"><RefreshCw size={16} className={refreshing ? "spin" : ""} /></button></div>
+      <div className="secret-list-heading secret-list-heading-redesign"><div><span className="eyebrow">ONLY YOU TWO CAN SEE</span><h2>Private moments</h2></div><button type="button" onClick={refresh} disabled={refreshing} aria-label="Refresh secret media"><RefreshCw size={16} className={refreshing ? "spin" : ""} /></button></div>
       {activeItems.length ? <div className="secret-list">
-        {activeItems.map(item => <article className="secret-card secret-media-card" key={item.id}>
+        {activeItems.map(item => <article className="secret-card secret-media-card secret-media-card-redesign" key={item.id}>
           <button type="button" className="secret-media-preview" onClick={() => setPreview(item)}>
             {item.mime_type.startsWith("video/") ? <><video src={item.signedUrl} muted playsInline preload="metadata" /><span className="secret-video-overlay"><Video size={22} /> Play privately</span></> : <img src={item.signedUrl} alt="Private shared moment" loading="lazy" />}
           </button>

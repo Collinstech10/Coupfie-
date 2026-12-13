@@ -3,6 +3,8 @@ import { Bell, ChevronRight, Download, Heart, LockKeyhole, LogOut, Palette, Shie
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 import { enablePush, disablePush, pushStatus } from "./push";
+import { Capacitor } from "@capacitor/core";
+import { requestNativePushPermission, disableNativePushForAccount } from "./native/pushNotifications";
 
 export default function Settings() {
   const signOut = useStore(s => s.signOut);
@@ -25,6 +27,8 @@ export default function Settings() {
   }, [user]);
 
   const [push, setPush] = useState("off");
+  const [nativePush, setNativePush] = useState("off");
+  const isNativeApp = Capacitor.isNativePlatform();
   const [canInstall, setCanInstall] = useState(Boolean(window.__installPrompt));
   const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
@@ -149,13 +153,20 @@ export default function Settings() {
 
       <section className="settings-section">
         <div className="settings-section-heading"><Bell size={18} /><div><b>Notifications</b><small>Control app reminders</small></div></div>
-        <div className="settings-toggle-row">
+        {!isNativeApp && <div className="settings-toggle-row">
           <div>
             <b>Messages & incoming calls</b>
             <small>{push === "unsupported" ? "This browser can't show notifications." : push === "ios-install" ? "On iPhone, add Coupfie to your Home Screen first, then turn this on." : push === "blocked" ? "Blocked. Allow notifications for this site in your browser settings." : "Get alerts for new messages and incoming voice or video calls, even when Coupfie is closed. Each partner must enable this on their own device."}</small>
           </div>
           <button type="button" className={`toggle ${push === "on" ? "on" : ""}`} onClick={togglePush} disabled={push === "unsupported" || push === "ios-install" || push === "blocked"} aria-label="Toggle message and call notifications"><i /></button>
-        </div>
+        </div>}
+        {isNativeApp && <div className="settings-toggle-row">
+          <div>
+            <b>Android push notifications</b>
+            <small>{nativePush === "on" ? "Enabled on this device. Alerts can arrive while Coupfie is closed." : nativePush === "registering" ? "Registering this device with Firebase…" : "Enable reliable Android notifications for messages and incoming calls."}</small>
+          </div>
+          <button type="button" className={`toggle ${nativePush === "on" ? "on" : ""}`} onClick={toggleNativePush} disabled={nativePush === "registering"} aria-label="Toggle Android push notifications"><i /></button>
+        </div>}
         {!installed && <div className="settings-toggle-row">
           <div>
             <b>Install Coupfie</b>

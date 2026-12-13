@@ -4,6 +4,14 @@ import { ArrowUpRight, Heart, MessageCircle, Phone, Gamepad2, MapPin, Images, Sp
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 
+const christmasIdeas = [
+  "Make hot chocolate together, put on your favourite Christmas film and keep your phones away.",
+  "Dress up a little and have a cosy Christmas dinner date at home.",
+  "Take a night walk to admire Christmas lights and take a couple photo.",
+  "Exchange tiny surprise gifts with a handwritten love note.",
+  "Create a playlist of songs that remind you of each other and slow-dance to one."
+];
+
 const promptQuestions = [
   "What was your first impression of me?",
   "What's one little thing I do that makes you feel loved?",
@@ -30,6 +38,8 @@ export default function Home() {
   const [promptLoading, setPromptLoading] = useState(true);
   const [promptBusy, setPromptBusy] = useState(false);
   const [promptError, setPromptError] = useState("");
+  const [christmasIdeaIndex, setChristmasIdeaIndex] = useState(0);
+  const christmasDays = Math.max(0, Math.ceil((new Date(today.getFullYear(), 11, 25) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000));
 
   useEffect(() => {
     const refresh = () => setToday(new Date());
@@ -132,6 +142,13 @@ export default function Home() {
       <div className="couple-avatars home-avatars" aria-label="You and your partner">
         <span>{couple.avatarA}</span><span>{couple.avatarB}</span>
       </div>
+    </section>
+    <section className="christmas-card" aria-label="Coupfie Christmas season">
+      <div className="christmas-card-top"><span className="christmas-kicker">✦ COUPFIE CHRISTMAS ✦</span><span className="christmas-countdown">{christmasDays === 0 ? "Merry Christmas! 🎄" : christmasDays + " days to Christmas"}</span></div>
+      <h2>A little more magic, just for two. 🎄</h2>
+      <p>Make this season yours with sweet moments, tiny surprises and memories you will keep.</p>
+      <button type="button" className="christmas-reveal" onClick={() => setChristmasIdeaIndex(index => (index + 1) % christmasIdeas.length)}><span className="christmas-spark">✧</span> Reveal a Christmas date idea <span aria-hidden="true">↗</span></button>
+      <div className="christmas-idea" aria-live="polite"><b>YOUR LITTLE CHRISTMAS PLAN</b>{christmasIdeas[christmasIdeaIndex]}</div>
     </section>
     <section className="together-card together-card-v2">
       <div className="together-top"><span className="pill pill-light"><Heart size={13} fill="currentColor" /> YOUR STORY</span><span className="story-sparkle" aria-hidden="true">✦</span></div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Heart, MessageCircle, Phone, Gamepad2, MapPin, Images, Sparkles } from "lucide-react";
+import { ArrowUpRight, Heart, MessageCircle, Phone, Gamepad2, MapPin, Images, Sparkles, Footprints } from "lucide-react";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 
@@ -162,6 +162,7 @@ export default function Home() {
         <Link to="/games" className="quick-tile tile-mint"><span className="tile-icon"><Gamepad2/></span><b>Play</b><small>Just for fun</small><ArrowUpRight className="tile-arrow"/></Link>
         <Link to="/memories" className="quick-tile tile-yellow"><span className="tile-icon"><Images/></span><b>Memories</b><small>Keep the good bits</small><ArrowUpRight className="tile-arrow"/></Link>
       </div>
+      <Link to="/walking" className="walking-home-tile"><span className="walking-home-icon"><Footprints/></span><span><b>Walk together</b><small>Count your steps and cheer each other on</small></span><ArrowUpRight/></Link>
       <Link to="/location" className="location-strip home-location-strip"><span className="location-icon"><MapPin/></span><span><b>Little check-in</b><small>Share your location privately</small></span><ArrowUpRight/></Link>
     </section>
   </div>;

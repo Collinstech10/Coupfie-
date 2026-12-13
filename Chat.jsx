@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Send, Phone, Smile, ArrowLeft, LoaderCircle, RefreshCw, Paperclip, Download, X, CheckCheck } from "lucide-react";
+import { Send, Phone, Heart, ArrowLeft, LoaderCircle, RefreshCw, Paperclip, Download, X, CheckCheck, LockKeyhole } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "./useStore";
 import Avatar from "./Avatar";
@@ -168,8 +168,8 @@ export default function Chat() {
   let previousDay = "";
   return (
     <div className="chat-screen">
-      <header className="chat-heading"><Link to="/home" className="back-icon" aria-label="Back home"><ArrowLeft /></Link><Avatar emoji="💗" size="sm" /><div className="chat-heading-copy"><b>{partnerName || "Your person"}</b><small><span className="chat-presence-dot" /> Your private space</small></div><Link to="/call?new=1" className="chat-call" aria-label="Start a voice or video call"><Phone /></Link></header>
-      <div className="chat-conversation-label"><span>MADE FOR TWO</span><i>✦</i><span>EVERY MESSAGE STAYS BETWEEN YOU</span></div><div className="messages" role="log" aria-label={`Conversation with ${partnerName || "your person"}`} aria-relevant="additions text">
+      <header className="chat-heading"><Link to="/home" className="back-icon" aria-label="Back home"><ArrowLeft /></Link><Avatar emoji="💗" size="sm" /><div className="chat-heading-copy"><b>{partnerName || "Your person"}</b><small><LockKeyhole size={11} /> Private conversation</small></div><Link to="/call?new=1" className="chat-call" aria-label="Start a voice or video call"><Phone /></Link></header>
+      <div className="chat-privacy-strip"><LockKeyhole size={12} /><span>This conversation is just for the two of you</span></div><div className="messages" role="log" aria-label={`Conversation with ${partnerName || "your person"}`} aria-relevant="additions text">
         {messages.length === 0 && <div className="chat-empty"><span className="chat-empty-heart">♡</span><b>Your conversation starts here</b><span>Send a hello, share a photo, or tell them something on your mind.</span></div>}
         {messages.map(message => {
           const url = mediaUrls[message.id];
@@ -194,7 +194,7 @@ export default function Chat() {
       </div>
       {error && <div className="chat-error" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(""); refresh().catch(e => setError(e.message)); }} aria-label="Retry loading"><RefreshCw size={14} /></button></div>}
       {mediaPreview && <div className="chat-media-preview"><div>{mediaFile?.type.startsWith("video/") ? <video src={mediaPreview} muted /> : <img src={mediaPreview} alt="Attachment preview" />}</div><span>{mediaFile?.name}</span><button type="button" onClick={() => { setMediaFile(null); setMediaPreview(""); if (fileInput.current) fileInput.current.value = ""; }} aria-label="Remove attachment"><X size={15} /></button></div>}
-      <form className="chat-composer" onSubmit={submit} aria-label="Send a message"><input ref={fileInput} className="chat-file-input" type="file" accept="image/*,video/*" onChange={chooseMedia} /><button type="button" className="emoji-button" onClick={() => fileInput.current?.click()} aria-label="Attach photo or video"><Paperclip /></button><button type="button" className="emoji-button" onClick={() => setText(value => `${value} ❤️`)} aria-label="Add heart"><Smile /></button><input value={text} maxLength={5000} onChange={event => updateText(event.target.value)} placeholder={mediaFile ? "Add a caption…" : "Write something sweet…"} aria-label="Message" /><button className="send-button" disabled={(!text.trim() && !mediaFile) || busy} aria-label={busy ? "Sending message" : "Send message"}>{busy ? <LoaderCircle size={18} className="chat-spinner" /> : <Send size={18} />}</button></form>
+      <form className="chat-composer" onSubmit={submit} aria-label="Send a message"><input ref={fileInput} className="chat-file-input" type="file" accept="image/*,video/*" onChange={chooseMedia} /><button type="button" className="emoji-button" onClick={() => fileInput.current?.click()} aria-label="Attach photo or video"><Paperclip /></button><button type="button" className="emoji-button" onClick={() => setText(value => `${value} ❤️`)} aria-label="Insert a heart"><Heart /></button><input value={text} maxLength={5000} onChange={event => updateText(event.target.value)} placeholder={mediaFile ? "Add a caption…" : "Message your person…"} aria-label="Message" /><button className="send-button" disabled={(!text.trim() && !mediaFile) || busy} aria-label={busy ? "Sending message" : "Send message"}>{busy ? <LoaderCircle size={18} className="chat-spinner" /> : <Send size={18} />}</button></form>
     </div>
   );
 }

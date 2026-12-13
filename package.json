@@ -6,9 +6,14 @@
   "scripts": {
     "dev": "node init && vite",
     "build": "node init && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cap:sync": "cap sync android",
+    "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/push-notifications": "^7.0.3",
     "@supabase/supabase-js": "^2.49.1",
     "framer-motion": "^11.11.17",
     "lucide-react": "^0.468.0",
@@ -18,6 +23,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",

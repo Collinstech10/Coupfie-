@@ -33,12 +33,48 @@ export default function Chat() {
   const [partnerTyping, setPartnerTyping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const end = useRef(null);
+  const messagesViewport = useRef(null);
+  const stickToBottom = useRef(true);
   const fileInput = useRef(null);
   const typingChannel = useRef(null);
   const typingTimer = useRef(null);
 
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => {
+    const viewport = messagesViewport.current;
+    if (viewport && stickToBottom.current) {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior: "auto" });
+    }
+  }, [messages, partnerTyping, mediaUrls]);
+
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    const updateViewportHeight = () => {
+      const height = visualViewport?.height || window.innerHeight;
+      document.documentElement.style.setProperty("--coupfie-chat-vh", `${height}px`);
+    };
+    updateViewportHeight();
+    visualViewport?.addEventListener("resize", updateViewportHeight);
+    window.addEventListener("resize", updateViewportHeight);
+    return () => {
+      visualViewport?.removeEventListener("resize", updateViewportHeight);
+      window.removeEventListener("resize", updateViewportHeight);
+      document.documentElement.style.removeProperty("--coupfie-chat-vh");
+    };
+  }, []);
+
+  function handleMessagesScroll() {
+    const viewport = messagesViewport.current;
+    if (!viewport) return;
+    const distanceFromBottom = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+    stickToBottom.current = distanceFromBottom < 120;
+  }
+
+  function keepMessagesAtBottom() {
+    const viewport = messagesViewport.current;
+    if (viewport && stickToBottom.current) {
+      viewport.scrollTo({ top: viewport.scrollHeight, behavior: "auto" });
+    }
+  }
   useEffect(() => () => {
     if (mediaPreview) URL.revokeObjectURL(mediaPreview);
   }, [mediaPreview]);
@@ -169,7 +205,7 @@ export default function Chat() {
   return (
     <div className="chat-screen">
       <header className="chat-heading"><Link to="/home" className="back-icon" aria-label="Back home"><ArrowLeft /></Link><Avatar emoji="💗" size="sm" /><div className="chat-heading-copy"><b>{partnerName || "Your person"}</b><small><LockKeyhole size={11} /> Private conversation</small></div><Link to="/call?new=1" className="chat-call" aria-label="Start a voice or video call"><Phone /></Link></header>
-      <div className="chat-privacy-strip"><LockKeyhole size={12} /><span>This conversation is just for the two of you</span></div><div className="messages" role="log" aria-label={`Conversation with ${partnerName || "your person"}`} aria-relevant="additions text">
+      <div className="chat-privacy-strip"><LockKeyhole size={12} /><span>This conversation is just for the two of you</span></div><div ref={messagesViewport} onScroll={handleMessagesScroll} className="messages" role="log" aria-label={`Conversation with ${partnerName || "your person"}`} aria-relevant="additions text">
         {messages.length === 0 && <div className="chat-empty"><span className="chat-empty-heart">♡</span><b>Your conversation starts here</b><span>Send a hello, share a photo, or tell them something on your mind.</span></div>}
         {messages.map(message => {
           const url = mediaUrls[message.id];
@@ -181,7 +217,7 @@ export default function Chat() {
             {showDay && <div className="chat-day-divider"><span>{day}</span></div>}
             <div className={`message-row ${message.senderId === user?.id ? "mine" : "theirs"}`}>
               <div className={`bubble ${url ? "bubble-media" : ""}`}>
-                {url && (isVideo ? <video src={url} controls playsInline preload="metadata" aria-label="Video from your person" /> : <img src={url} alt={message.text && message.text !== "Photo" ? message.text : "Shared photo"} />)}
+                {url && (isVideo ? <video src={url} controls playsInline preload="metadata" onLoadedMetadata={keepMessagesAtBottom} aria-label="Video from your person" /> : <img src={url} onLoad={keepMessagesAtBottom} alt={message.text && message.text !== "Photo" ? message.text : "Shared photo"} />)}
                 {message.text && message.text !== "Photo" && message.text !== "Video" && <p>{message.text}</p>}
                 {url && <button type="button" className="chat-media-download" onClick={() => downloadMedia(message)}><Download size={13} /> Save {isVideo ? "video" : "photo"}</button>}
                 <small><time dateTime={message.at}>{new Date(message.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>{message.senderId === user?.id && <span className="chat-delivery-status"><CheckCheck className={message.readByPartner ? "chat-read-tick is-read" : "chat-read-tick"} size={14} aria-hidden="true" /><span>{message.readByPartner ? "Seen" : "Sent"}</span></span>}</small>

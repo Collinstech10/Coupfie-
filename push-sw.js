@@ -11,7 +11,10 @@ self.addEventListener("push", event => {
       icon: "/icon-192.png",
       tag: data.tag || "coupfie-message",
       renotify: true,
-      data: { url: data.url || "/chat" }
+      silent: false,
+      vibrate: data.kind === "call" ? [400, 150, 400, 150, 700] : [120, 60, 120],
+      requireInteraction: data.kind === "call",
+      data: { url: data.url || "/chat", kind: data.kind || "message" }
     });
   })());
 });

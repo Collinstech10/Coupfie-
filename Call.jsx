@@ -57,7 +57,7 @@ export default function Call() {
       setIncomingCall(data || null);
     };
     loadIncoming();
-    const channel = db.channel(`incoming-calls-${user.id}`)
+    const channel = db.channel(`call-screen-incoming-${user.id}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "call_sessions", filter: `callee_id=eq.${user.id}` }, loadIncoming)
       .subscribe();
     return () => { active = false; db.removeChannel(channel); };

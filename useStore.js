@@ -15,19 +15,44 @@ const explainError = error => {
 
 const compressImage = async file => {
   try {
-    if (!file.type.startsWith("image/") || /gif|heic|heif/i.test(file.type) || file.size < 600 * 1024) return file;
+    if (!file.type.startsWith("image/") || /gif|heic|heif/i.test(file.type) || file.size < 250 * 1024) return file;
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) { bitmap.close?.(); return file; }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.72));
     if (!blob || blob.size >= file.size) return file;
-    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg", lastModified: Date.now() });
   } catch {
     return file;
   }
+};
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const uploadMemoryFile = async (db, path, file) => {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new Error("Your phone is offline. Reconnect and try posting the memory again.");
+    }
+    const result = await db.storage.from("couple-memories").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+    if (!result.error) return;
+    lastError = result.error;
+    const message = String(result.error.message || result.error);
+    if (!/failed to fetch|networkerror|load failed|network request failed|timeout|temporarily unavailable/i.test(message)) break;
+    if (attempt === 0) await wait(900);
+  }
+  throw new Error(explainError(lastError));
 };
 
 
@@ -249,12 +274,7 @@ export const useStore = create(persist((set, get) => ({
       const file = await compressImage(memory.mediaFile);
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120);
       mediaPath = `${coupleId}/${crypto.randomUUID()}-${safeName}`;
-      const { error: uploadError } = await db.storage.from("couple-memories").upload(mediaPath, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type
-      });
-      if (uploadError) throw new Error(explainError(uploadError));
+      await uploadMemoryFile(db, mediaPath, file);
       mediaType = file.type;
     }
     const { error } = await requireSupabase().from("memories").insert({

@@ -225,7 +225,6 @@ export default function Chat() {
             </div>
           </Fragment>;
         })}
-        <div ref={end} />
         {partnerTyping && <div className="chat-typing" role="status"><span /><span /><span /><b>{partnerName || "Your person"} is typing…</b></div>}
       </div>
       {error && <div className="chat-error" role="alert"><span>{error}</span><button type="button" onClick={() => { setError(""); refresh().catch(e => setError(e.message)); }} aria-label="Retry loading"><RefreshCw size={14} /></button></div>}

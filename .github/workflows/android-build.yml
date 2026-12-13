@@ -58,6 +58,9 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build web assets
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: "https://dztyywmmpowcouuwjlwl.supabase.co"
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_5sOUdoEqF-fC_0JiivRCoQ_CPmhTF_i"
         run: npm run build
 
       - name: Generate Android project

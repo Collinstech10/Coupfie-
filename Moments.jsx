@@ -149,11 +149,16 @@ export default function Moments() {
     if (!clean || !coupleId || savingAnswer) return;
     setSavingAnswer(true); setCheckinError("");
     try {
-      const payload = { couple_id: coupleId, week_start: weekStart, question: checkinQuestion, [myColumn]: clean };
-      const { data, error: saveError } = await requireSupabase().from("couple_moment_checkins")
-        .upsert(payload, { onConflict: "couple_id,week_start" }).select("*").single();
-      if (saveError) throw saveError;
-      setCheckin(data); setAnswer("");
+      let result;
+      if (checkin?.id) {
+        result = await requireSupabase().from("couple_moment_checkins")
+          .update({ [myColumn]: clean }).eq("id", checkin.id).select("*").single();
+      } else {
+        result = await requireSupabase().from("couple_moment_checkins")
+          .insert({ couple_id: coupleId, week_start: weekStart, question: checkinQuestion, [myColumn]: clean }).select("*").single();
+      }
+      if (result.error) throw result.error;
+      setCheckin(result.data); setAnswer("");
     } catch (cause) {
       setCheckinError(cause.message || "Your answer couldn't be saved.");
     } finally { setSavingAnswer(false); }

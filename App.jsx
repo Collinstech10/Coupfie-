@@ -7,6 +7,7 @@ import Invite from "./Invite";
 import Home from "./Home";
 import Chat from "./Chat";
 import Call from "./Call";
+import CallErrorBoundary from "./CallErrorBoundary";
 import Games from "./Games";
 import GamePlay from "./GamePlay";
 import Memories from "./Memories";
@@ -35,7 +36,7 @@ export default function App() {
       <Route path="/invite" element={<Invite />} />
       <Route path="/home" element={<Home />} />
       <Route path="/chat" element={<Chat />} />
-      <Route path="/call" element={<Call />} />
+      <Route path="/call" element={<CallErrorBoundary><Call /></CallErrorBoundary>} />
       <Route path="/games" element={<Games />} />
       <Route path="/games/:id" element={<GamePlay />} />
       <Route path="/memories" element={<Memories />} />

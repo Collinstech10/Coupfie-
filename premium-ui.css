@@ -1281,3 +1281,75 @@ html[data-theme="night"] .secret-media-card-redesign .secret-media-footer button
 @media(prefers-reduced-motion:reduce){
   .chat-screen .messages{scroll-behavior:auto!important}
 }
+
+
+/* Coupfie walking step counter */
+.walking-page{max-width:650px!important;margin:0 auto;padding-bottom:110px!important}
+.walking-topline{display:flex;align-items:center;justify-content:space-between;margin:0 0 22px;color:#9a7d8c;font-size:9px;font-weight:900;letter-spacing:.15em}
+.walking-topline>a{display:grid;width:39px;height:39px;place-items:center;border:1px solid #efdfdc;border-radius:14px;background:#fff;color:#72566a}
+.walking-live{display:flex;align-items:center;gap:6px;font-size:8px;letter-spacing:.1em}
+.walking-live i{width:7px;height:7px;border-radius:50%;background:#67b99a;box-shadow:0 0 0 4px #67b99a22}
+.walking-heading{margin:0 0 20px}
+.walking-eyebrow{display:flex;align-items:center;gap:6px;color:#df7b80;font-size:9px;font-weight:900;letter-spacing:.13em}
+.walking-heading h1{margin:9px 0 7px;color:#493847;font:900 clamp(30px,8vw,43px)/1.1 Nunito,sans-serif;letter-spacing:-.045em}
+.walking-heading h1 em{color:#df777b;font-style:normal}
+.walking-heading p{max-width:420px;margin:0;color:#927f8a;font-size:13px;line-height:1.6}
+.walking-error{margin:0 0 13px;padding:12px 14px;border:1px solid #f1c9c7;border-radius:14px;background:#fff1f0;color:#a84c54;font-size:12px}
+.walking-main-card{padding:20px;border:1px solid #efdfda;border-radius:26px;background:radial-gradient(circle at 50% 30%,#fff 0%,#fffaf7 58%,#f8ece9 100%);box-shadow:0 16px 38px #5a3d4b0d}
+.walking-card-top{display:flex;justify-content:space-between;align-items:center;color:#a18c96;font-size:9px;font-weight:900;letter-spacing:.09em}
+.walking-card-top span:first-child{display:flex;align-items:center;gap:6px;color:#df777b}
+.walking-progress-wrap{display:grid;place-items:center;padding:22px 0 18px}
+.walking-progress-ring{display:grid;width:218px;height:218px;place-items:center;border-radius:50%;background:conic-gradient(#e77c80 var(--walk-progress),#f2e5e2 0);position:relative}
+.walking-progress-ring:before{content:"";position:absolute;inset:11px;border-radius:50%;background:linear-gradient(150deg,#fff,#fff7f4);box-shadow:inset 0 0 0 1px #f1e2de}
+.walking-progress-ring>div{position:relative;display:flex;align-items:center;flex-direction:column;gap:3px;color:#df777b}
+.walking-progress-ring strong{color:#493847;font:900 38px/1 Nunito,sans-serif;letter-spacing:-.04em}
+.walking-progress-ring small{color:#a18c96;font-size:9px;font-weight:900;letter-spacing:.17em}
+.walking-goal-line,.walking-progress-caption{display:flex;justify-content:space-between;align-items:center;color:#8f7b87;font-size:11px}
+.walking-goal-line span{display:flex;align-items:center;gap:6px}
+.walking-goal-line b{color:#554151}
+.walking-progress-track,.walking-couple-progress{height:8px;margin:10px 0;border-radius:99px;background:#f0e3df;overflow:hidden}
+.walking-progress-track span,.walking-couple-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#e88c87,#d96d78);transition:width .3s ease}
+.walking-progress-caption{font-size:10px}
+.walking-progress-caption b{color:#df777b}
+.walking-track-button{display:flex;width:100%;min-height:51px;align-items:center;justify-content:center;gap:9px;margin:18px 0 8px;border:0;border-radius:16px;background:linear-gradient(135deg,#e98283,#d96977);color:white;font-size:13px;font-weight:900;box-shadow:0 8px 18px #d96d7830}
+.walking-track-button.is-tracking{background:#594457}
+.walking-sensor-note{text-align:center;color:#a18c96;font-size:10px}
+.walking-couple-card,.walking-week-card{margin-top:15px;padding:19px;border:1px solid #efdfda;border-radius:23px;background:#fff;box-shadow:0 10px 26px #5a3d4b08}
+.walking-section-title{display:flex;align-items:center;justify-content:space-between;color:#df777b}
+.walking-section-title span{color:#b196a2;font-size:8px;font-weight:900;letter-spacing:.15em}
+.walking-section-title h2{margin:4px 0 0;color:#493847;font:900 17px Nunito,sans-serif}
+.walking-couple-row{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:19px 0 12px}
+.walking-person{display:flex;align-items:center;gap:9px;min-width:0}
+.walking-person.partner{flex-direction:row-reverse;text-align:right}
+.walking-avatar{display:grid;width:39px;height:39px;flex:0 0 39px;place-items:center;border-radius:14px;background:#fff0ed;color:#df777b;font-size:22px}
+.walking-person b,.walking-person small{display:block;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.walking-person b{color:#554151;font-size:11px}
+.walking-person small{margin-top:3px;color:#a18c96;font-size:9px}
+.walking-versus{color:#c3aeb7;font-size:9px;font-weight:900}
+.walking-couple-progress{height:6px;margin:0}
+.walking-couple-progress span{background:linear-gradient(90deg,#e98283,#9ccdb8)}
+.walking-couple-card>p{margin:11px 0 0;color:#9b8792;font-size:10px;text-align:center}
+.walking-week-bars{display:flex;height:120px;align-items:flex-end;justify-content:space-around;gap:8px;margin-top:19px;padding:0 3px}
+.walking-week-day{display:flex;height:100%;flex:1;align-items:center;flex-direction:column;justify-content:flex-end;gap:7px}
+.walking-bar-pair{display:flex;width:100%;height:94px;align-items:flex-end;justify-content:center;gap:4px}
+.walking-bar-pair i{display:block;width:10px;min-height:4px;border-radius:5px 5px 2px 2px;background:#e98283}
+.walking-bar-pair i.partner-bar{background:#9ccdb8}
+.walking-week-day small{color:#a18c96;font-size:9px}
+.walking-legend{display:flex;justify-content:center;gap:18px;margin-top:12px;color:#9b8792;font-size:9px}
+.walking-legend span{display:flex;align-items:center;gap:5px}
+.walking-legend i{width:7px;height:7px;border-radius:50%;background:#e98283}
+.walking-legend span+span i{background:#9ccdb8}
+.walking-footnote{margin:14px 4px 0;color:#a18c96;font-size:10px;line-height:1.6;text-align:center}
+.walking-home-tile{display:flex;align-items:center;gap:12px;margin:13px 0 0;padding:14px 15px;border:1px solid #f0dfdb;border-radius:18px;background:linear-gradient(110deg,#fff8f4,#f7eeeb);color:#493847;text-decoration:none}
+.walking-home-icon{display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border-radius:14px;background:#ffe9e5;color:#df777b}
+.walking-home-tile>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:3px}
+.walking-home-tile b{font-size:12px;font-weight:900}
+.walking-home-tile small{color:#9b8792;font-size:10px}
+.walking-home-tile>svg{color:#c18b91}
+html[data-theme="night"] .walking-heading h1,html[data-theme="night"] .walking-section-title h2{color:#f7edf2}
+html[data-theme="night"] .walking-heading p,html[data-theme="night"] .walking-footnote{color:#cbb8c5}
+html[data-theme="night"] .walking-main-card,html[data-theme="night"] .walking-couple-card,html[data-theme="night"] .walking-week-card{background:#302532;border-color:#594858}
+html[data-theme="night"] .walking-progress-ring:before{background:#382c3a;box-shadow:inset 0 0 0 1px #594858}
+html[data-theme="night"] .walking-progress-ring strong,html[data-theme="night"] .walking-goal-line b,html[data-theme="night"] .walking-person b{color:#f7edf2}
+html[data-theme="night"] .walking-home-tile{background:#302532;border-color:#594858;color:#f7edf2}
+@media(max-width:390px){.walking-main-card{padding:16px}.walking-progress-ring{width:190px;height:190px}.walking-progress-ring strong{font-size:33px}.walking-couple-card,.walking-week-card{padding:15px}}

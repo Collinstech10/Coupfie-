@@ -13,6 +13,7 @@ import Memories from "./Memories";
 import Location from "./Location";
 import Settings from "./Settings";
 import Secrets from "./Secrets";
+import Walking from "./Walking";
 import { useStore } from "./useStore";
 
 function EntryRedirect() {
@@ -40,6 +41,7 @@ export default function App() {
       <Route path="/memories" element={<Memories />} />
       <Route path="/secrets" element={<Secrets />} />
       <Route path="/location" element={<Location />} />
+      <Route path="/walking" element={<Walking />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="*" element={<EntryRedirect />} />
     </Route>

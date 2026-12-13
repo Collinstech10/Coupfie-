@@ -15,17 +15,15 @@ export default function MemoryReplay() {
   const [slides, setSlides] = useState([]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [muted, setMuted] = useState(true);
   const timerRef = useRef(null);
-  const requestedRef = useRef("");
 
   useEffect(() => {
     if (!coupleId || !user?.id || !["/home", "/moments", "/memories"].includes(location.pathname)) return;
-    const requestKey = `${coupleId}:${user.id}:${location.pathname}`;
-    if (requestedRef.current.startsWith(`${coupleId}:${user.id}:`)) return;
-    requestedRef.current = requestKey;
     let active = true;
     async function loadReplay() {
       setLoading(true); setError("");
@@ -50,7 +48,7 @@ export default function MemoryReplay() {
           }
           return { ...item, url, isVideo: item.media_type?.startsWith("video/") || item.type?.toLowerCase() === "video" };
         }));
-        if (active && resolved.length) { setReplay(row); setSlides(resolved); setIndex(0); }
+        if (active && resolved.length) { setReplay(row); setSlides(resolved); setIndex(0); setStarted(false); setFinished(false); setPlaying(false); }
       } catch (cause) {
         if (active) setError(cause.message || "Your memory replay couldn't load.");
       } finally { if (active) setLoading(false); }
@@ -63,7 +61,7 @@ export default function MemoryReplay() {
     window.clearTimeout(timerRef.current);
     if (!playing || !slides.length) return undefined;
     timerRef.current = window.setTimeout(() => {
-      if (index >= slides.length - 1) setPlaying(false);
+      if (index >= slides.length - 1) { setPlaying(false); setFinished(true); }
       else setIndex(current => current + 1);
     }, slides[index]?.isVideo ? 8500 : 5200);
     return () => window.clearTimeout(timerRef.current);
@@ -87,17 +85,17 @@ export default function MemoryReplay() {
 
   function start() {
     if (!slides.length) return;
-    if (index === slides.length - 1 && !playing) setIndex(0);
-    setPlaying(true);
+    if (finished || index === slides.length - 1) setIndex(0);
+    setStarted(true); setFinished(false); setPlaying(true);
   }
 
   function next() {
     setIndex(current => Math.min(slides.length - 1, current + 1));
-    setPlaying(false);
+    setPlaying(false); setStarted(true); setFinished(false);
   }
   function previous() {
     setIndex(current => Math.max(0, current - 1));
-    setPlaying(false);
+    setPlaying(false); setStarted(true); setFinished(false);
   }
 
   if (!replay || !slides.length || !["/home", "/moments", "/memories"].includes(location.pathname)) return null;
@@ -114,7 +112,7 @@ export default function MemoryReplay() {
             ? <video key={current.id} src={current.url} autoPlay={playing} muted={muted} playsInline loop />
             : <img key={current.id} src={current.url} alt={current.title || "A shared memory"} />}
           <div className="memory-replay-vignette"/>
-          {!playing && <div className="memory-replay-intro"><span className="memory-replay-heart"><Heart fill="currentColor"/></span><small>A LITTLE TIME CAPSULE FOR</small><h2>{couple.nameA || "You"} <i>&</i> {couple.nameB || "your person"}</h2><p>Your favourite moments, brought together again.</p><button type="button" onClick={start}><Play size={17} fill="currentColor"/> Play our memories</button></div>}
+          {!started && <div className="memory-replay-intro"><span className="memory-replay-heart"><Heart fill="currentColor"/></span><small>A LITTLE TIME CAPSULE FOR</small><h2>{couple.nameA || "You"} <i>&</i> {couple.nameB || "your person"}</h2><p>Your favourite moments, brought together again.</p><button type="button" onClick={start}><Play size={17} fill="currentColor"/> Play our memories</button></div>}
           {playing && <div className="memory-replay-caption"><span>{dateLabel}</span><h2>{current.title || "A moment worth keeping"}</h2>{current.note && <p>{current.note}</p>}</div>}
           <div className="memory-replay-progress">{slides.map((item, i) => <span key={item.id} className={i < index ? "done" : i === index ? "current" : ""}><i/></span>)}</div>
         </div>
@@ -127,7 +125,7 @@ export default function MemoryReplay() {
           </div>
           <button type="button" className="memory-replay-sound" onClick={() => setMuted(value => !value)} aria-label={muted ? "Unmute videos" : "Mute videos"}>{muted ? <VolumeX/> : <Volume2/>}</button>
         </div>
-        <div className="memory-replay-bottom"><span>Made from your shared memories <Heart size={12} fill="currentColor"/></span>{!playing && index === slides.length - 1 && <button type="button" onClick={start}>Replay from beginning</button>}</div>
+        <div className="memory-replay-bottom"><span>Made from your shared memories <Heart size={12} fill="currentColor"/></span>{finished && <button type="button" onClick={start}>Replay from beginning</button>}</div>
       </section>
     </div>,
     document.body

@@ -1432,3 +1432,50 @@ html[data-theme="night"] .walking-home-tile{background:#302532;border-color:#594
  .real-call-page.call-stage-redesign .call-overlay{top:62px!important}
  .real-call-page.call-stage-redesign .call-controls{bottom:6px!important}
 }
+
+
+/* Accessibility pass: keep body copy readable on the light Coupfie surfaces. */
+:root{
+  --cf-text-strong:#302536;
+  --cf-text-body:#594957;
+  --cf-text-muted:#756875;
+}
+.app-shell{color:var(--cf-text-strong)}
+.app-shell .page{color:var(--cf-text-strong)}
+.app-shell .page :where(p,li,label,small,.muted,.description,.subtitle,.helper-text){
+  color:var(--cf-text-body);
+}
+.app-shell .page :where(.muted,.description,.subtitle,.helper-text,small){
+  color:var(--cf-text-muted);
+}
+.app-shell .page :where(input,textarea,select){
+  color:#493648;
+  caret-color:#493648;
+}
+.app-shell .page :where(input,textarea,select)::placeholder{
+  color:#887984;
+  opacity:1;
+}
+.app-shell .page :where(button:not(.btn-primary):not(.send-button):not(.hangup),a){
+  -webkit-text-fill-color:currentColor;
+}
+.app-shell .page :where(.card,.prompt-card,.form-card,.settings-section,.settings-card,.question-card,.memory-card,.moments-card,.moments-section,.moments-countdown,.moments-empty,.moments-prayer,.prompt-card-v2,.location-strip){
+  color:#302536;
+}
+.app-shell .page :where(.card,.prompt-card,.form-card,.settings-section,.settings-card,.question-card,.memory-card,.moments-card,.moments-section,.moments-countdown,.moments-empty,.moments-prayer,.prompt-card-v2,.location-strip) :where(h1,h2,h3,h4,b,strong,p,span,small,label){
+  color:inherit;
+}
+.app-shell .page :where(.together-card,.together-card-v2,.tile-plum,.call-screen,.real-call-page){
+  color:#fff;
+}
+.app-shell .page :where(.together-card,.together-card-v2,.tile-plum) :where(p,small,span,b,strong){
+  color:inherit;
+}
+/* Screen transitions should enter from above, not appear to rise from below. */
+@keyframes coupfie-enter{
+  from{opacity:0;transform:translateY(-5px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  :where(.screen-page,.home-page){animation:none!important}
+}

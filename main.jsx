@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
+import { initializeNativePushListeners } from "./native/pushNotifications";
 import UpdateBanner, { announceUpdate } from "./UpdateBanner";
 import "./index.css";
 import "./auth.css";
@@ -21,6 +22,12 @@ window.addEventListener("beforeinstallprompt", event => {
 window.addEventListener("appinstalled", () => {
   window.__installPrompt = null;
   window.dispatchEvent(new Event("coupfie:install-ready"));
+});
+
+// Native listeners are passive: the user must explicitly enable notifications
+// from Settings before requestNativePushPermission() is called.
+initializeNativePushListeners().catch(error => {
+  console.warn("[Coupfie] Native push listener setup failed:", error);
 });
 
 const updateSW = registerSW({

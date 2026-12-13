@@ -48,7 +48,7 @@ export default function MemoryReplay() {
           }
           return { ...item, url, isVideo: item.media_type?.startsWith("video/") || item.type?.toLowerCase() === "video" };
         }));
-        if (active && resolved.length) { setReplay(row); setSlides(resolved); setIndex(0); setStarted(false); setFinished(false); setPlaying(false); }
+        if (active && resolved.length) { setReplay(row); setSlides(resolved); setIndex(0); setStarted(true); setFinished(false); setMuted(true); setPlaying(true); }
       } catch (cause) {
         if (active) setError(cause.message || "Your memory replay couldn't load.");
       } finally { if (active) setLoading(false); }

@@ -125,20 +125,20 @@ export default function Memories() {
   }
 
   return (
-    <div className="screen-page">
-      <div className="title-row"><div><div className="eyebrow">LITTLE MOMENTS, KEPT</div><h1>Your memories</h1></div><button className="round-add" onClick={() => { setOpen(true); setError(""); }} aria-label="Add a memory"><Plus /></button></div>
-      <p className="muted">{coupleId ? "A shared collection, saved for both of you." : "Pair your accounts to share memories."}</p>
-      {memories.length > 0 && <label className="memory-search"><Search size={17} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search your moments" aria-label="Search memories" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>}
-      <div className="memory-filters" role="group" aria-label="Filter memories">{filters.map(item => {
+    <main className="screen-page memories-page memories-hub-redesign">
+      <section className="memories-hero"><div className="memories-hero-copy"><span className="eyebrow"><Heart size={12} fill="currentColor" /> LITTLE MOMENTS, KEPT</span><h1>Your story,<br /><em>in every little thing.</em></h1><p>{coupleId ? "A shared collection of the moments you never want to lose." : "Pair your accounts to start saving moments together."}</p><div className="memories-hero-meta"><span><Camera size={14} /> Photos</span><span><Video size={14} /> Videos</span><span><Heart size={13} /> Notes</span></div></div><div className="memories-hero-art" aria-hidden="true"><span>♡</span><i>✦</i><b>2</b></div></section>
+      <div className="memories-collection-heading"><div><span className="eyebrow">YOUR SHARED ALBUM</span><h2>Saved moments</h2></div><button className="memories-add-button" onClick={() => { setOpen(true); setError(""); }}><Plus size={17} /> Add memory</button></div>
+      {memories.length > 0 && <label className="memory-search memories-search-redesign"><Search size={17} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search your moments" aria-label="Search memories" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><X size={15} /></button>}</label>}
+      <div className="memory-filters memories-filters-redesign" role="group" aria-label="Filter memories">{filters.map(item => {
         const count = item === "All" ? memories.length : memories.filter(memory => memory.type?.toLowerCase() === item.toLowerCase()).length;
         return <button key={item} type="button" className={filter === item ? "active" : ""} aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}<span>{count}</span></button>;
       })}</div>
-      {visible.length ? <div className="memory-grid">{visible.map(item => {
+      {visible.length ? <div className="memory-grid memories-grid-redesign">{visible.map(item => {
         const mediaUrl = mediaUrls[item.id] || (/^(data:|https?:|blob:)/.test(item.image || "") ? item.image : "");
         const isVideo = item.media_type?.startsWith("video/") || item.type?.toLowerCase() === "video";
-        return <article className="memory-card" key={item.id}>
-          {mediaUrl ? isVideo ? <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><video className="memory-media" src={mediaUrl} muted playsInline preload="metadata" /></button> : <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><img src={mediaUrl} alt={item.title} /></button> : <div className="memory-placeholder">{isVideo ? <Video /> : <Heart fill="currentColor" />}</div>}
-          <div><span>{item.type || "Note"} · {item.at ? new Date(`${item.at}T12:00:00`).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}{mediaUrl && <button type="button" className="memory-download" onClick={() => downloadMedia(item)}><Download size={15} /> Download</button>}{item.creator_id === user?.id && <button type="button" className="memory-download" onClick={() => removeMemory(item)}><Trash2 size={15} /> Delete</button>}</div>
+        return <article className="memory-card memory-card-redesign" key={item.id}>
+          {mediaUrl ? isVideo ? <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><video className="memory-media" src={mediaUrl} muted playsInline preload="metadata" /><span className="memory-media-badge"><Video size={12} /> VIDEO</span><span className="memory-open-icon">↗</span></button> : <button type="button" className="memory-media-button" onClick={() => setViewer({ item, url: mediaUrl, isVideo })} aria-label={`Open ${item.title}`}><img src={mediaUrl} alt={item.title} loading="lazy" /><span className="memory-media-badge"><Camera size={12} /> PHOTO</span><span className="memory-open-icon">↗</span></button> : <div className="memory-placeholder memory-placeholder-redesign">{isVideo ? <Video /> : <Heart fill="currentColor" />}<span>{isVideo ? "VIDEO MEMORY" : "A WRITTEN MEMORY"}</span></div>}
+          <div className="memory-card-copy"><span className="memory-card-meta">{item.type || "Note"} <i>·</i> {item.at ? new Date(`${item.at}T12:00:00`).toLocaleDateString() : ""}</span><h3>{item.title}</h3>{item.note && <p>{item.note}</p>}{mediaUrl && <button type="button" className="memory-download" onClick={() => downloadMedia(item)}><Download size={15} /> Download</button>}{item.creator_id === user?.id && <button type="button" className="memory-download" onClick={() => removeMemory(item)}><Trash2 size={15} /> Delete</button>}</div>
         </article>;
       })}</div> : memories.length ? <div className="memory-empty"><Search size={24} /><b>No moments match that</b><span>Try a different search or filter.</span><button type="button" className="memory-clear-filter" onClick={() => { setQuery(""); setFilter("All"); }}>Show all memories</button></div> : <div className="memory-empty"><Camera size={24} /><b>Your story, in little moments</b><span>Add your first photo, video, or note. You’ll both be able to come back to it.</span><button type="button" className="memory-first-add" onClick={() => setOpen(true)}><ImagePlus size={16} /> Add your first memory</button></div>}
       {error && !open && <div className="auth-error" role="alert">{error}</div>}
@@ -156,6 +156,6 @@ export default function Memories() {
         </div>,
         document.body
       )}
-    </div>
+    </main>
   );
 }

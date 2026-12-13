@@ -29,6 +29,66 @@ export default function Settings() {
   const [push, setPush] = useState("off");
   const [nativePush, setNativePush] = useState("off");
   const isNativeApp = Capacitor.isNativePlatform();
+
+  useEffect(() => {
+    if (!isNativeApp || !user?.id) return;
+    let active = true;
+    requireSupabase().from("fcm_device_tokens").select("id").eq("user_id", user.id).limit(1)
+      .then(({ data, error: queryError }) => {
+        if (active && !queryError) setNativePush(data?.length ? "on" : "off");
+      });
+
+    const onToken = async event => {
+      try {
+        const { token, platform } = event.detail || {};
+        if (!token) return;
+        const { error: saveError } = await requireSupabase().functions.invoke("fcm-device", {
+          body: { token, platform }
+        });
+        if (saveError) throw saveError;
+        if (active) {
+          setNativePush("on");
+          setMessage("Android notifications enabled.");
+        }
+      } catch (cause) {
+        if (active) {
+          setNativePush("error");
+          setError(cause.message || "Could not register this device.");
+        }
+      }
+    };
+    const onNativeError = event => {
+      if (active) {
+        setNativePush("error");
+        setError(event.detail?.message || "Native notification registration failed.");
+      }
+    };
+    window.addEventListener("coupfie:native-push-token", onToken);
+    window.addEventListener("coupfie:native-push-error", onNativeError);
+    return () => {
+      active = false;
+      window.removeEventListener("coupfie:native-push-token", onToken);
+      window.removeEventListener("coupfie:native-push-error", onNativeError);
+    };
+  }, [isNativeApp, user?.id]);
+
+  async function toggleNativePush() {
+    setError("");
+    setMessage("");
+    try {
+      if (nativePush === "on") {
+        await disableNativePushForAccount();
+        setNativePush("off");
+        setMessage("Android notifications disabled for this account.");
+      } else {
+        setNativePush("registering");
+        await requestNativePushPermission();
+      }
+    } catch (cause) {
+      setNativePush("error");
+      setError(cause.message || "Could not change Android notifications.");
+    }
+  }
   const [canInstall, setCanInstall] = useState(Boolean(window.__installPrompt));
   const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 

@@ -164,6 +164,18 @@ export default function Moments() {
     } finally { setSavingAnswer(false); }
   }
 
+  async function shareActivity() {
+    const title = `${featured.title} · A Coupfie date idea`;
+    const text = `${featured.title}\n${featured.detail}\n\nMake a little moment together. ❤️\n\nMade with Coupfie.`;
+    try {
+      if (navigator.share) await navigator.share({ title, text });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); setMessage("Date idea copied. Send it to your partner!"); }
+      else setMessage(text);
+    } catch (cause) {
+      if (cause?.name !== "AbortError") setError("Couldn't share this idea. Try again.");
+    }
+  }
+
   async function shareMoment(event = celebration) {
     if (!event) return;
     const isAnniversary = event.type === "anniversary";
@@ -220,7 +232,7 @@ export default function Moments() {
 
     <section className="moments-section moments-featured">
       <div className="moments-section-head"><div><span className="eyebrow">A FRESH LITTLE IDEA</span><h2>Just for the two of you</h2></div><Stars/></div>
-      <div className="moments-activity"><span className="moments-tag">{featured.tag} · REFRESHES EVERY {cycle} DAYS</span><h3>{featured.title}</h3><p>{featured.detail}</p><button type="button" onClick={() => shareMoment({ type: "anniversary" })}>Share this idea <ArrowUpRight size={16}/></button></div>
+      <div className="moments-activity"><span className="moments-tag">{featured.tag} · REFRESHES EVERY {cycle} DAYS</span><h3>{featured.title}</h3><p>{featured.detail}</p><button type="button" onClick={shareActivity}>Share this idea <ArrowUpRight size={16}/></button></div>
       <div className="moments-challenge"><span className="eyebrow">THIS WEEK'S COUPLE CHALLENGE</span><p>{challenge}</p><span>Small effort. Beautiful memories. 💗</span></div>
     </section>
 

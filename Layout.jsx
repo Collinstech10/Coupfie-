@@ -5,6 +5,7 @@ import BottomNav from "./BottomNav";
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 import { syncPush } from "./push";
+import MemoryReplay from "./MemoryReplay";
 
 export default function Layout() {
   const location = useLocation();
@@ -140,6 +141,7 @@ export default function Layout() {
       </header>
       {incoming && <div className="incoming-call"><PhoneCall size={19} /><span><b>Incoming Coupfie call</b><small>Your partner is calling you.</small></span><button onClick={() => { const id = incoming.id; setIncoming(null); navigate(`/call?callId=${id}&media=${incoming.media_mode === "audio" ? "audio" : "video"}`); }}>Answer</button><button className="incoming-decline" onClick={dismissCall} aria-label="Decline call">Decline</button></div>}
       <main className="page"><Outlet /></main>
+      {!noNav && <MemoryReplay />}
       {!noNav && <BottomNav />}
     </div>
   );

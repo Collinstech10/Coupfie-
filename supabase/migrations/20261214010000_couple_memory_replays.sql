@@ -21,12 +21,29 @@ create table if not exists public.couple_memory_replay_views (
 );
 alter table public.couple_memory_replays enable row level security;
 alter table public.couple_memory_replay_views enable row level security;
-revoke all on public.couple_memory_replays from anon, authenticated;
-revoke all on public.couple_memory_replay_views from anon, authenticated;
+drop policy if exists "Couple members can read memory replays" on public.couple_memory_replays;
+create policy "Couple members can read memory replays" on public.couple_memory_replays
+  for select to authenticated using (public.is_couple_member(couple_id));
+drop policy if exists "Couple members can create memory replays" on public.couple_memory_replays;
+create policy "Couple members can create memory replays" on public.couple_memory_replays
+  for insert to authenticated with check (public.is_couple_member(couple_id));
+drop policy if exists "Users can read their replay views" on public.couple_memory_replay_views;
+create policy "Users can read their replay views" on public.couple_memory_replay_views
+  for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "Users can mark their replay views" on public.couple_memory_replay_views;
+create policy "Users can mark their replay views" on public.couple_memory_replay_views
+  for insert to authenticated with check (
+    user_id = (select auth.uid()) and exists (
+      select 1 from public.couple_memory_replays r
+      where r.id = replay_id and public.is_couple_member(r.couple_id)
+    )
+  );
+grant select, insert on public.couple_memory_replays to authenticated;
+grant select, insert on public.couple_memory_replay_views to authenticated;
 
 create or replace function public.get_or_create_couple_memory_replay()
 returns table(replay_id uuid, memory_ids uuid[], generated_at timestamptz)
-language plpgsql security definer set search_path = public
+language plpgsql security invoker set search_path = public
 as $$
 declare
   v_couple_id uuid;
@@ -39,7 +56,9 @@ begin
   if auth.uid() is null then raise exception 'Sign in is required'; end if;
   select couple_id into v_couple_id from public.profiles where id = auth.uid();
   if v_couple_id is null then return; end if;
-  select coalesce(memory_replay_days, 3) into v_days from public.couples where id = v_couple_id;
+  select coalesce(memory_replay_days, 3) into v_days from public.couples where id = v_couple_id and public.is_couple_member(id) for update;
+  if not found then return; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_couple_id::text, 0));
   if v_days is null then return; end if;
 
   select * into v_latest from public.couple_memory_replays

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Mic, MicOff, PhoneOff, Video, VideoOff } from "lucide-react";
 import { requireSupabase } from "./supabase";
@@ -74,6 +75,7 @@ export default function Call() {
     if (!sessionId || !user?.id) return;
     const db = requireSupabase();
     let timer;
+    let cancelled = false;
 
     async function setup() {
       try {
@@ -89,7 +91,7 @@ export default function Call() {
 
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("Calls require HTTPS and a browser with camera and microphone support.");
         stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: mediaMode === "video" });
-        if (!alive.current) { stream.current.getTracks().forEach(track => track.stop()); return; }
+        if (cancelled || !alive.current) { stream.current.getTracks().forEach(track => track.stop()); return; }
         if (localVideo.current) localVideo.current.srcObject = stream.current;
         const iceServers = [
           { urls: "stun:stun.l.google.com:19302" },
@@ -179,10 +181,21 @@ export default function Call() {
           }
         });
         timer = setInterval(() => setSeconds(value => value + 1), 1000);
-      } catch (cause) { setError(cause.message || "Allow camera and microphone access, then try again."); setStatus("Call unavailable"); }
+      } catch (cause) {
+        if (!cancelled && alive.current) {
+          setError(cause.message || "Allow camera and microphone access, then try again.");
+          setStatus("Call unavailable");
+        }
+      }
     }
     setup();
-    return () => { clearInterval(timer); stream.current?.getTracks().forEach(track => track.stop()); peer.current?.close(); if (channel.current) db.removeChannel(channel.current); };
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      stream.current?.getTracks().forEach(track => track.stop());
+      peer.current?.close();
+      if (channel.current) db.removeChannel(channel.current);
+    };
   }, [sessionId, user?.id, mediaMode]);
 
   useEffect(() => { stream.current?.getAudioTracks().forEach(track => { track.enabled = !muted; }); }, [muted]);
@@ -211,5 +224,5 @@ export default function Call() {
   if (!params.get("callId") && !sessionId) return <main className="screen-page call-start call-start-redesign"><div className="call-start-orbit"><span>♡</span><i>✦</i><b>2</b></div><div className="eyebrow">A LITTLE CLOSER</div><h1>Make their day.<br /><em>Call your person.</em></h1><p className="muted">A private space for the voices and faces you never get tired of.</p>{incomingCall && <section className="incoming-call-card call-incoming-redesign"><div className="call-incoming-icon">{incomingCall.media_mode === "audio" ? <Mic /> : <Video />}</div><div><span className="eyebrow">INCOMING CALL</span><b>Your person is calling</b><p>{incomingCall.media_mode === "audio" ? "Voice call" : "Video call"} · Just the two of you</p></div><div className="call-start-actions"><button className="btn btn-primary" onClick={answerIncomingCall}>Answer</button><button className="btn call-decline" onClick={declineIncomingCall}>Decline</button></div></section>}{error && <div className="auth-error">{error}</div>}<section className="call-choice-card"><span className="eyebrow">CHOOSE YOUR MOMENT</span><button className="call-choice call-choice-audio" onClick={() => startCall("audio")}><span className="call-choice-icon"><Mic size={21} /></span><span><b>Voice call</b><small>Just hear their voice</small></span><i>→</i></button><button className="call-choice call-choice-video" onClick={() => startCall("video")}><span className="call-choice-icon"><Video size={21} /></span><span><b>Video call</b><small>See that lovely face</small></span><i>→</i></button></section><p className="call-permission-note">Calls need microphone access. Video calls also need camera access. For the best connection, use a stable network.</p></main>;
 
   const partnerName = couple.partnerName || (user?.id === ownerId ? couple.nameB : couple.nameA);
-  return <main className={`real-call-page call-stage-redesign ${mediaMode === "audio" ? "call-audio-mode" : ""}`}><div className="call-stage-top"><button type="button" onClick={endCall} aria-label="Leave call"><PhoneOff size={18} /></button><span>COUPFIE PRIVATE CALL</span><i>♡</i></div><div className="call-videos"><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></div><div className="call-overlay"><span className="call-live-pill"><i /> {status}</span><b>{partnerName || "Your partner"}</b><small>{error || (audioBlocked ? "Tap to enable audio" : "Together, even from miles away")} · {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</small></div>{audioBlocked && <button className="call-audio-unlock" onClick={() => remoteVideo.current?.play().then(() => setAudioBlocked(false)).catch(() => {})}>Tap to enable call audio</button>}{error && <div className="call-error">{error}</div>}<div className="call-controls"><button className={muted ? "control-active" : ""} onClick={() => setMuted(v => !v)} aria-label={muted ? "Unmute microphone" : "Mute microphone"}>{muted ? <MicOff /> : <Mic />}</button>{mediaMode === "video" && <button className={!videoOn ? "control-active" : ""} onClick={() => setVideoOn(v => !v)} aria-label={videoOn ? "Turn camera off" : "Turn camera on"}>{videoOn ? <Video /> : <VideoOff />}</button>}<button className="hangup" onClick={endCall} aria-label="End call"><PhoneOff /></button></div></main>;
+  return createPortal(<main className={`real-call-page call-stage-redesign ${mediaMode === "audio" ? "call-audio-mode" : ""}`} role="region" aria-label="Active Coupfie call"><div className="call-stage-top"><button type="button" onClick={endCall} aria-label="Leave call"><PhoneOff size={18} /></button><span>COUPFIE PRIVATE CALL</span><i>♡</i></div><div className="call-videos"><video ref={remoteVideo} autoPlay playsInline /><video ref={localVideo} autoPlay muted playsInline /></div><div className="call-overlay"><span className="call-live-pill"><i /> {status}</span><b>{partnerName || "Your partner"}</b><small>{error || (audioBlocked ? "Tap to enable audio" : "Together, even from miles away")} · {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</small></div>{audioBlocked && <button className="call-audio-unlock" onClick={() => remoteVideo.current?.play().then(() => setAudioBlocked(false)).catch(() => {})}>Tap to enable call audio</button>}{error && <div className="call-error">{error}</div>}<div className="call-controls"><button className={muted ? "control-active" : ""} onClick={() => setMuted(v => !v)} aria-label={muted ? "Unmute microphone" : "Mute microphone"}>{muted ? <MicOff /> : <Mic />}</button>{mediaMode === "video" && <button className={!videoOn ? "control-active" : ""} onClick={() => setVideoOn(v => !v)} aria-label={videoOn ? "Turn camera off" : "Turn camera on"}>{videoOn ? <Video /> : <VideoOff />}</button>}<button className="hangup" onClick={endCall} aria-label="End call"><PhoneOff /></button></div></main>, document.body);
 }

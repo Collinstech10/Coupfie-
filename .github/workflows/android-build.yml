@@ -1,0 +1,79 @@
+name: Build Coupfie Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "App.jsx"
+      - "Settings.jsx"
+      - "Layout.jsx"
+      - "push.js"
+      - "supabase/functions/**"
+      - "native/**"
+      - "capacitor.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "google-services.json"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    paths:
+      - "App.jsx"
+      - "native/**"
+      - "capacitor.config.ts"
+      - "package.json"
+      - "google-services.json"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Configure Firebase Android client
+        run: |
+          test -f google-services.json
+          mkdir -p android/app
+          cp google-services.json android/app/google-services.json
+          node -e "const f=require('./android/app/google-services.json'); if(f.project_info.project_id!=='coupfie' || f.client?.[0]?.client_info?.android_client_info?.package_name!=='com.collinstech.coupfie') process.exit(1)"
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: coupfie-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

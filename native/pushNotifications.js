@@ -3,13 +3,22 @@ import { PushNotifications } from "@capacitor/push-notifications";
 
 let initialized = false;
 
-/**
- * Initializes native Android push listeners without prompting automatically.
- * Call requestNativePushPermission() only after the user enables notifications.
- */
+/** Register native event handlers without showing a permission prompt. */
 export async function initializeNativePushListeners() {
   if (!Capacitor.isNativePlatform() || initialized) return;
   initialized = true;
+
+  if (Capacitor.getPlatform() === "android") {
+    await PushNotifications.createChannel({
+      id: "coupfie_calls",
+      name: "Coupfie calls",
+      description: "Incoming voice and video calls",
+      importance: 5,
+      visibility: 1,
+      sound: "default",
+      vibration: true
+    }).catch(() => {});
+  }
 
   await PushNotifications.addListener("registration", ({ value }) => {
     window.dispatchEvent(new CustomEvent("coupfie:native-push-token", {
@@ -24,9 +33,7 @@ export async function initializeNativePushListeners() {
   });
 
   await PushNotifications.addListener("pushNotificationReceived", notification => {
-    window.dispatchEvent(new CustomEvent("coupfie:native-push-received", {
-      detail: notification
-    }));
+    window.dispatchEvent(new CustomEvent("coupfie:native-push-received", { detail: notification }));
   });
 
   await PushNotifications.addListener("pushNotificationActionPerformed", action => {
@@ -43,15 +50,17 @@ export async function requestNativePushPermission() {
   if (!Capacitor.isNativePlatform()) {
     throw new Error("Native push notifications are available in the Coupfie Android app.");
   }
-
   let permission = await PushNotifications.checkPermissions();
-  if (permission.receive === "prompt") {
-    permission = await PushNotifications.requestPermissions();
-  }
-
-  if (permission.receive !== "granted") {
-    throw new Error("Notification permission was not granted.");
-  }
-
+  if (permission.receive === "prompt") permission = await PushNotifications.requestPermissions();
+  if (permission.receive !== "granted") throw new Error("Notification permission was not granted.");
   await PushNotifications.register();
+}
+
+export async function disableNativePushForAccount() {
+  const { requireSupabase } = await import("../supabase");
+  const { error } = await requireSupabase().functions.invoke("fcm-device", {
+    method: "DELETE",
+    body: {}
+  });
+  if (error) throw error;
 }

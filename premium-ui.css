@@ -1240,3 +1240,44 @@ html[data-theme="night"] .secret-media-card-redesign .secret-media-footer{color:
 html[data-theme="night"] .secret-media-card-redesign .secret-media-footer button{border-color:#594657;background:#392d3b;color:#f0a1a5}
 @media(max-width:390px){.secret-space-hero{padding:19px 15px 65px}.secret-space-art{width:76px;height:76px;flex-basis:76px}.secret-space-art>svg{width:34px;height:34px}.secrets-page-redesign .secret-list{gap:9px}.secret-media-card-redesign .secret-card-meta{padding-inline:8px;font-size:8px}.secret-media-card-redesign .secret-media-footer{padding-inline:8px;font-size:8px}}
 @media(max-width:330px){.secrets-page-redesign .secret-list{grid-template-columns:1fr}.secret-media-card-redesign .secret-media-preview{aspect-ratio:16/10}}
+
+
+/* Chat final layout pass — keep the conversation as the only scrolling region. */
+.chat-screen{
+  height:calc(var(--coupfie-chat-vh, 100dvh) - 72px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.chat-screen .messages{
+  min-height:0!important;
+  flex:1 1 0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch;
+  scroll-padding-block:16px;
+}
+.chat-screen .chat-composer{
+  flex-shrink:0!important;
+  margin-top:0!important;
+  margin-bottom:calc(88px + env(safe-area-inset-bottom))!important;
+}
+.chat-screen .chat-media-preview{flex-shrink:0!important}
+.chat-screen .bubble>img,
+.chat-screen .bubble>video{
+  width:100%;
+  max-width:100%;
+  max-height:min(42dvh,340px);
+  object-fit:contain!important;
+}
+@media(max-width:600px){
+  .chat-screen{
+    height:calc(var(--coupfie-chat-vh, 100dvh) - 64px)!important;
+  }
+  .chat-screen .chat-composer{
+    margin-bottom:calc(86px + env(safe-area-inset-bottom))!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-screen .messages{scroll-behavior:auto!important}
+}

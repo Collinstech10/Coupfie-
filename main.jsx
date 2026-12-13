@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
+import ChristmasSeason from "./ChristmasSeason";
 import { initializeNativePushListeners } from "./native/pushNotifications";
 import UpdateBanner, { announceUpdate } from "./UpdateBanner";
 import "./index.css";
@@ -13,6 +14,7 @@ import "./page-polish.css";
 import "./pair-polish.css";
 import "./games-secrets.css";
 import "./premium-ui.css";
+import "./christmas-season.css";
 
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
@@ -41,5 +43,5 @@ const updateSW = registerSW({
   }
 });
 ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode><App /><UpdateBanner /></React.StrictMode>
+  <React.StrictMode><App /><ChristmasSeason /><UpdateBanner /></React.StrictMode>
 );

@@ -74,14 +74,13 @@ export default function GamePlay() {
   }
 
   return (
-    <div className="screen-page gameplay real-gameplay">
-      <button className="text-button" onClick={() => navigate("/games")}><ArrowLeft size={16} /> All games</button>
-      <div className="gameplay-icon">{game.emoji}</div>
-      <div className="eyebrow">QUESTION {round + 1} OF {game.questions.length}</div>
+    <main className="screen-page gameplay real-gameplay gameplay-redesign">
+      <button className="text-button gameplay-back" onClick={() => navigate("/games")}><ArrowLeft size={16} /> All games</button>
+      <div className="gameplay-heading"><div className="gameplay-icon">{game.emoji}</div><div><div className="eyebrow">A MOMENT TO CONNECT</div><h1>{game.title}</h1></div></div>
+      <div className="gameplay-progress-row"><span>QUESTION {round + 1} OF {game.questions.length}</span><span>{Math.round(((round + 1) / game.questions.length) * 100)}% complete</span></div>
       <div className="progress"><span style={{ width: `${((round + 1) / game.questions.length) * 100}%` }} /></div>
-      <h1>{game.title}</h1>
       <section className="question-card">
-        <span>ANSWER FOR YOUR PARTNER</span>
+        <span className="question-kicker"><Heart size={13} fill="currentColor" /> ANSWER FOR YOUR PARTNER</span>
         <h2>{game.questions[round]}</h2>
         <form className="live-game-answer" onSubmit={submitAnswer}>
           <label htmlFor="game-answer">Your answer</label>
@@ -90,17 +89,17 @@ export default function GamePlay() {
         </form>
         {error && <div className="auth-error" role="alert">{error}</div>}
         <div className={`partner-answer ${partnerAnswer ? "is-ready" : ""}`}>
-          <div><small>{partnerName.toUpperCase()}’S ANSWER</small><p>{partnerAnswer || "Waiting for your partner to answer this question…"}</p></div>
+          <div><small>{partnerName.toUpperCase()}’S ANSWER</small><p>{partnerAnswer || "Your partner’s answer will appear here when they respond."}</p></div>
           <button type="button" className="game-refresh" onClick={refreshPartnerAnswer} disabled={refreshing} aria-label="Refresh partner answer"><RefreshCw size={16} className={refreshing ? "spin" : ""} /></button>
         </div>
         <div className="game-round-actions">
-          <span><Heart size={15} /> Answers are shared only with your couple</span>
+          <span><Heart size={15} /> Private to your couple</span>
           {round > 0 && <button type="button" className="text-button" onClick={() => setRound(value => value - 1)}>Previous</button>}
           {round < game.questions.length - 1
             ? <button type="button" className="text-button" onClick={() => setRound(value => value + 1)}>Next <ArrowRight size={16} /></button>
             : <button type="button" className="text-button" onClick={() => navigate("/games")}>Finish <ArrowRight size={16} /></button>}
         </div>
       </section>
-    </div>
+    </main>
   );
 }

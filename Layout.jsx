@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Heart, LogOut, PhoneCall } from "lucide-react";
 import BottomNav from "./BottomNav";
@@ -14,6 +14,7 @@ export default function Layout() {
   const coupleId = useStore(s => s.coupleId);
   const signOut = useStore(s => s.signOut);
   const [incoming, setIncoming] = useState(null);
+  const ringtoneRef = useRef({ context: null, timer: null, oscillators: [] });
   const noNav = ["/", "/welcome", "/onboarding", "/invite"].includes(location.pathname);
 
   useEffect(() => {
@@ -66,6 +67,60 @@ export default function Layout() {
     const channel = db.channel(`incoming-calls-${user.id}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "call_sessions", filter: `couple_id=eq.${coupleId}` }, payload => showIfIncoming(payload.new)).subscribe();
     return () => { alive = false; db.removeChannel(channel); };
   }, [coupleId, user?.id]);
+
+  // Ring locally while the app is open. The OS notification handles background alerts.
+  useEffect(() => {
+    if (!incoming?.id || location.pathname === "/call") return;
+    let stopped = false;
+    const audio = ringtoneRef.current;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+    const stopTone = () => {
+      audio.oscillators.forEach(oscillator => {
+        try { oscillator.stop(); } catch {}
+      });
+      audio.oscillators = [];
+    };
+
+    const ring = async () => {
+      if (stopped) return;
+      try {
+        if (!audio.context && AudioContextClass) audio.context = new AudioContextClass();
+        if (audio.context?.state === "suspended") await audio.context.resume();
+        if (!audio.context || audio.context.state !== "running") return;
+        stopTone();
+        const now = audio.context.currentTime;
+        [0, 0.28].forEach((offset, index) => {
+          const oscillator = audio.context.createOscillator();
+          const gain = audio.context.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = index === 0 ? 880 : 660;
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.13, now + offset + 0.035);
+          gain.gain.setValueAtTime(0.13, now + offset + 0.19);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.25);
+          oscillator.connect(gain);
+          gain.connect(audio.context.destination);
+          oscillator.start(now + offset);
+          oscillator.stop(now + offset + 0.27);
+          audio.oscillators.push(oscillator);
+        });
+        if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+      } catch (error) {
+        console.warn("[Coupfie] Incoming call ringtone could not start:", error);
+      }
+    };
+
+    ring();
+    audio.timer = window.setInterval(ring, 1800);
+    return () => {
+      stopped = true;
+      window.clearInterval(audio.timer);
+      audio.timer = null;
+      stopTone();
+      if (navigator.vibrate) navigator.vibrate(0);
+    };
+  }, [incoming?.id, location.pathname]);
 
   async function logout() {
     await signOut();

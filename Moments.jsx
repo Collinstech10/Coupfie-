@@ -156,6 +156,13 @@ export default function Moments() {
       } else {
         result = await requireSupabase().from("couple_moment_checkins")
           .insert({ couple_id: coupleId, week_start: weekStart, question: checkinQuestion, [myColumn]: clean }).select("*").single();
+        if (result.error?.code === "23505") {
+          const { data: existing, error: readError } = await requireSupabase().from("couple_moment_checkins")
+            .select("id").eq("couple_id", coupleId).eq("week_start", weekStart).single();
+          if (readError) throw readError;
+          result = await requireSupabase().from("couple_moment_checkins")
+            .update({ [myColumn]: clean }).eq("id", existing.id).select("*").single();
+        }
       }
       if (result.error) throw result.error;
       setCheckin(result.data); setAnswer("");

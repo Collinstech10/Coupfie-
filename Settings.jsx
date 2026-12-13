@@ -152,7 +152,7 @@ export default function Settings() {
         <div className="settings-toggle-row">
           <div>
             <b>Messages & incoming calls</b>
-            <small>{push === "unsupported" ? "This browser can't show notifications." : push === "ios-install" ? "On iPhone, add Coupfie to your Home Screen first, then turn this on." : push === "blocked" ? "Blocked. Allow notifications for this site in your browser settings." : "Get alerts for new messages and incoming voice or video calls, even when Coupfie is closed."}</small>
+            <small>{push === "unsupported" ? "This browser can't show notifications." : push === "ios-install" ? "On iPhone, add Coupfie to your Home Screen first, then turn this on." : push === "blocked" ? "Blocked. Allow notifications for this site in your browser settings." : "Get alerts for new messages and incoming voice or video calls, even when Coupfie is closed. Each partner must enable this on their own device."}</small>
           </div>
           <button type="button" className={`toggle ${push === "on" ? "on" : ""}`} onClick={togglePush} disabled={push === "unsupported" || push === "ios-install" || push === "blocked"} aria-label="Toggle message and call notifications"><i /></button>
         </div>

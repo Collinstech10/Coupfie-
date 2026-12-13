@@ -7,3 +7,162 @@
 .call-render-fallback pre{max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;padding:12px 14px;border:1px solid #f0d9d7;border-radius:12px;background:#fff4f2;color:#8f454c;font-size:12px;text-align:left}
 .call-render-fallback .btn{min-height:46px;padding:0 20px;border:0;border-radius:14px;background:#df7479;color:#fff;font-weight:800}
 .call-render-fallback>a{color:#8d6d7d;font-size:13px;font-weight:700}
+
+
+/* Active call layout corrections: the call is a true edge-to-edge mobile screen. */
+.real-call-page.call-stage-redesign{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;
+  border:0!important;
+  border-radius:0!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+  isolation:isolate;
+}
+.call-stage-redesign .call-stage-top{
+  flex:0 0 44px;
+  width:100%;
+  gap:12px;
+}
+.call-stage-redesign .call-stage-top span{
+  flex:1;
+  text-align:center;
+  white-space:nowrap;
+  font-size:9px;
+}
+.call-stage-redesign .call-videos{
+  position:absolute!important;
+  inset:calc(62px + env(safe-area-inset-top)) 10px calc(142px + env(safe-area-inset-bottom))!important;
+  display:block!important;
+  min-height:0;
+  border-radius:24px!important;
+  overflow:hidden!important;
+}
+.call-stage-redesign .call-videos video:first-child{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  background:#211a29;
+}
+.call-stage-redesign .call-videos video:nth-child(2){
+  position:absolute!important;
+  z-index:2;
+  top:12px!important;
+  right:12px!important;
+  bottom:auto!important;
+  width:clamp(88px,25vw,116px)!important;
+  height:clamp(124px,31vw,154px)!important;
+  border:2px solid rgba(255,255,255,.82)!important;
+  border-radius:16px!important;
+  object-fit:cover!important;
+}
+.call-stage-redesign .call-overlay{
+  position:absolute!important;
+  z-index:3;
+  right:20px!important;
+  bottom:calc(154px + env(safe-area-inset-bottom))!important;
+  left:20px!important;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:7px;
+  text-align:center;
+  pointer-events:none;
+}
+.call-stage-redesign .call-overlay>b{
+  max-width:90%;
+  overflow-wrap:anywhere;
+  font-size:clamp(21px,6vw,27px)!important;
+}
+.call-stage-redesign .call-overlay>small{
+  max-width:min(92%,420px);
+  color:#f0dfe9;
+  font-size:11px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.call-stage-redesign .call-live-pill{
+  max-width:100%;
+  padding:7px 12px;
+  font-size:10px;
+}
+.call-stage-redesign .call-controls{
+  position:absolute!important;
+  z-index:5;
+  right:0!important;
+  bottom:calc(22px + env(safe-area-inset-bottom))!important;
+  left:0!important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(13px,4vw,20px);
+  margin:0!important;
+  padding:0 16px;
+}
+.call-stage-redesign .call-controls button{
+  width:56px!important;
+  height:56px!important;
+  flex:0 0 56px;
+  border-radius:19px!important;
+}
+.call-stage-redesign .call-controls button.hangup{
+  width:64px!important;
+  height:64px!important;
+  flex-basis:64px;
+  border-radius:22px!important;
+}
+.call-stage-redesign .call-error{
+  position:absolute!important;
+  z-index:7;
+  top:calc(66px + env(safe-area-inset-top))!important;
+  right:16px!important;
+  left:16px!important;
+  max-width:520px;
+  margin:0 auto;
+  max-height:22vh;
+  overflow:auto;
+  overflow-wrap:anywhere;
+}
+.call-stage-redesign .call-audio-unlock{
+  bottom:calc(112px + env(safe-area-inset-bottom))!important;
+  max-width:calc(100% - 36px);
+  white-space:nowrap;
+}
+.call-stage-redesign.call-audio-mode .call-videos{
+  display:grid!important;
+  place-items:center!important;
+  background:radial-gradient(circle,#57465a,#302535 75%)!important;
+}
+.call-stage-redesign.call-audio-mode .call-videos:after{
+  width:clamp(126px,38vw,164px);
+  height:clamp(126px,38vw,164px);
+  font-size:clamp(68px,20vw,88px);
+}
+.call-stage-redesign.call-audio-mode .call-videos video{
+  display:none!important;
+}
+@media (max-width:380px){
+  .real-call-page.call-stage-redesign{padding-inline:10px!important}
+  .call-stage-redesign .call-videos{inset-inline:7px!important}
+  .call-stage-redesign .call-controls{gap:10px}
+  .call-stage-redesign .call-controls button{width:51px!important;height:51px!important;flex-basis:51px}
+  .call-stage-redesign .call-controls button.hangup{width:59px!important;height:59px!important;flex-basis:59px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .call-stage-redesign .call-videos{inset:56px 10px 82px!important}
+  .call-stage-redesign .call-videos video:nth-child(2){width:76px!important;height:100px!important}
+  .call-stage-redesign .call-overlay{bottom:88px!important}
+  .call-stage-redesign .call-controls{bottom:calc(8px + env(safe-area-inset-bottom))!important}
+  .call-stage-redesign .call-controls button{width:46px!important;height:46px!important;flex-basis:46px}
+  .call-stage-redesign .call-controls button.hangup{width:52px!important;height:52px!important;flex-basis:52px}
+}

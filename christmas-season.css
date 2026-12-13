@@ -1,0 +1,21 @@
+.christmas-lights{position:fixed;z-index:35;top:0;left:50%;width:min(620px,100%);height:18px;transform:translateX(-50%);pointer-events:none;display:flex;justify-content:space-around;opacity:.9}
+.christmas-lights i{width:7px;height:11px;border-radius:50% 50% 45% 45%;background:#e45b62;box-shadow:0 0 10px #e45b6288;animation:christmas-twinkle 1.8s ease-in-out infinite alternate}
+.christmas-lights i:nth-child(3n){background:#e8c56a;box-shadow:0 0 10px #e8c56a88;animation-delay:.5s}
+.christmas-lights i:nth-child(3n + 1){background:#79c9a0;box-shadow:0 0 10px #79c9a088;animation-delay:1s}
+.christmas-snow{position:fixed;inset:0;z-index:34;overflow:hidden;pointer-events:none}
+.christmas-snow i{position:absolute;top:-16px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);filter:drop-shadow(0 0 3px #fff);animation:christmas-fall var(--d) linear var(--delay) infinite}
+@keyframes christmas-fall{to{transform:translate3d(var(--drift),110vh,0) rotate(360deg)}}
+@keyframes christmas-twinkle{from{opacity:.45;transform:scale(.78)}to{opacity:1;transform:scale(1.12)}}
+.christmas-card{position:relative;isolation:isolate;overflow:hidden;margin:0 0 23px;padding:19px 18px 17px;border:1px solid #d9eadb;border-radius:24px;background:radial-gradient(circle at 95% 0%,#3f795b 0,transparent 42%),linear-gradient(135deg,#164a37,#103b31 72%);color:#fff;box-shadow:0 13px 30px #123e2b22}
+.christmas-card:after{content:"✦";position:absolute;z-index:-1;right:17px;bottom:-28px;color:#e8c56a22;font-size:125px;line-height:1}
+.christmas-card-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.christmas-kicker{font-size:9px;font-weight:900;letter-spacing:1.7px;color:#f1d994}
+.christmas-countdown{padding:6px 9px;border:1px solid #ffffff36;border-radius:99px;background:#ffffff12;font-size:10px;font-weight:800;white-space:nowrap}
+.christmas-card h2{font:900 24px/1.1 Nunito,sans-serif;letter-spacing:-.7px;margin:15px 0 6px;color:#fff}
+.christmas-card p{max-width:300px;margin:0;color:#e4f0e7;font-size:11px;line-height:1.55}
+.christmas-reveal{display:flex;align-items:center;gap:9px;margin-top:15px;padding:11px 13px;border:1px solid #f0d99555;border-radius:15px;background:#ffffff12;color:#fff;text-align:left;font-size:11px;font-weight:800}
+.christmas-reveal:active{transform:scale(.985)}
+.christmas-idea{margin:10px 0 0;padding:11px 12px;border-radius:13px;background:#fff8e8;color:#425d47;font-size:11px;line-height:1.55}
+.christmas-idea b{display:block;margin-bottom:3px;color:#a66c29;font-size:9px;letter-spacing:1px}
+.christmas-spark{color:#f3d27c;font-size:19px}
+@media(prefers-reduced-motion:reduce){.christmas-snow i,.christmas-lights i{animation:none}}

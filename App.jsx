@@ -16,6 +16,7 @@ import Settings from "./Settings";
 import Secrets from "./Secrets";
 import Walking from "./Walking";
 import { useStore } from "./useStore";
+import ChristmasSeason from "./ChristmasSeason";
 
 function EntryRedirect() {
   const session = useStore(s => s.session);
@@ -28,7 +29,7 @@ function EntryRedirect() {
 }
 
 export default function App() {
-  return <AuthGate><BrowserRouter><Routes>
+  return <AuthGate><BrowserRouter><ChristmasSeason /><Routes>
     <Route element={<Layout />}>
       <Route path="/" element={<EntryRedirect />} />
       <Route path="/welcome" element={<EntryRedirect />} />

@@ -130,6 +130,14 @@ Deno.serve(async (req: Request) => {
     body = `Incoming ${audio ? "voice" : "video"} call on Coupfie`;
     url = `/call?callId=${encodeURIComponent(String(record.id))}&media=${audio ? "audio" : "video"}`;
     tag = `call-${String(record.id)}`;
+  } else if (eventType === "moment") {
+    recipientIds = Array.isArray(record.recipient_ids)
+      ? record.recipient_ids.map(String).filter(Boolean)
+      : [];
+    title = String(record.title || "A Coupfie moment");
+    body = String(record.body || "A special moment is coming up.");
+    url = String(record.url || "/moments");
+    tag = String(record.tag || `moment-${coupleId}`);
   } else {
     const { data: members } = await admin.from("profiles").select("id, display_name").eq("couple_id", coupleId);
     const senderId = String(record.sender_id ?? "");

@@ -213,7 +213,7 @@ export default function Call() {
                 await peer.current.setLocalDescription(offer);
                 const { error: offerError } = await db.from("call_signals").insert({ call_id: sessionId, sender_id: user.id, kind: "offer", payload: offer });
                 if (offerError) throw offerError;
-                setStatus("Calling your partner…");
+                setStatus("Ringing…");
               }
             } catch (cause) {
               setError(cause.message || "Call signaling failed.");

@@ -82,7 +82,7 @@ export default function Moments() {
     setPartnerBirthday(couple.partnerBirthday || "");
     setCycleDays(String(couple.menuRefreshDays || 7));
     setReplayDays(String(couple.memoryReplayDays || 3));
-  }, [couple.anniversaryDate, couple.myBirthday, couple.partnerBirthday, couple.menuRefreshDays]);
+  }, [couple.anniversaryDate, couple.myBirthday, couple.partnerBirthday, couple.menuRefreshDays, couple.memoryReplayDays]);
 
   const weekStart = mondayOf(new Date());
   useEffect(() => {

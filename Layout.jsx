@@ -17,7 +17,33 @@ export default function Layout() {
   const noNav = ["/", "/welcome", "/onboarding", "/invite"].includes(location.pathname);
 
   useEffect(() => {
-    if (coupleId && user?.id) syncPush();
+    if (!coupleId || !user?.id) return;
+
+    let syncTimer;
+    const refreshSubscription = () => {
+      window.clearTimeout(syncTimer);
+      syncTimer = window.setTimeout(() => {
+        syncPush();
+      }, 1200);
+    };
+
+    // Keep the saved browser subscription current when the app is reopened,
+    // connectivity returns, or the PWA service worker is replaced.
+    refreshSubscription();
+    window.addEventListener("focus", refreshSubscription);
+    window.addEventListener("online", refreshSubscription);
+    window.addEventListener("pageshow", refreshSubscription);
+    document.addEventListener("visibilitychange", refreshSubscription);
+    navigator.serviceWorker?.addEventListener("controllerchange", refreshSubscription);
+
+    return () => {
+      window.clearTimeout(syncTimer);
+      window.removeEventListener("focus", refreshSubscription);
+      window.removeEventListener("online", refreshSubscription);
+      window.removeEventListener("pageshow", refreshSubscription);
+      document.removeEventListener("visibilitychange", refreshSubscription);
+      navigator.serviceWorker?.removeEventListener("controllerchange", refreshSubscription);
+    };
   }, [coupleId, user?.id]);
 
   useEffect(() => {

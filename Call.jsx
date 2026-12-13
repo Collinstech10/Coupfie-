@@ -32,6 +32,7 @@ export default function Call() {
   const remoteSet = useRef(false);
   const role = useRef(null);
   const alive = useRef(true);
+  const terminalHandled = useRef(false);
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -99,6 +100,11 @@ export default function Call() {
         if (call.caller_id !== user.id && call.callee_id !== user.id) throw new Error("You are not a participant in this call.");
         if (["ended", "declined"].includes(call.status)) throw new Error("This call has already ended.");
         role.current = call.caller_id === user.id ? "caller" : "callee";
+        terminalHandled.current = false;
+        setSeconds(0);
+        if (role.current === "caller") {
+          setStatus(call.status === "connecting" ? "Answered · connecting…" : "Ringing…");
+        }
         if (role.current === "callee" && call.status === "ringing") {
           const { error: updateError } = await db.from("call_sessions").update({ status: "connecting" }).eq("id", sessionId);
           if (updateError) throw updateError;
@@ -131,8 +137,10 @@ export default function Call() {
         };
         peer.current.onconnectionstatechange = () => {
           const state = peer.current?.connectionState;
-          if (state === "connected") setStatus("Connected");
-          else if (state === "connecting") setStatus("Connecting securely…");
+          if (state === "connected") {
+            setStatus("Connected");
+            if (!timer) timer = setInterval(() => setSeconds(value => value + 1), 1000);
+          } else if (state === "connecting") setStatus(role.current === "caller" ? "Answered · connecting…" : "Connecting securely…");
           else if (state === "disconnected") setStatus("Reconnecting…");
           else if (state === "failed") {
             setStatus("Connection failed");
@@ -167,10 +175,23 @@ export default function Call() {
         channel.current = db.channel(`call-signals-${sessionId}`)
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "call_signals", filter: `call_id=eq.${sessionId}` }, payload => applySignal(payload.new).catch(cause => setError(cause.message)))
           .on("postgres_changes", { event: "UPDATE", schema: "public", table: "call_sessions", filter: `id=eq.${sessionId}` }, payload => {
-            if (["ended", "declined"].includes(payload.new.status)) {
-              setStatus(payload.new.status === "declined" ? "Call declined" : "Call ended");
+            const nextStatus = payload.new.status;
+            if (nextStatus === "connecting" && role.current === "caller") {
+              setStatus("Answered · connecting…");
+            }
+            if (nextStatus === "ringing" && role.current === "caller") {
+              setStatus("Ringing…");
+            }
+            if (["ended", "declined"].includes(nextStatus) && !terminalHandled.current) {
+              terminalHandled.current = true;
+              setStatus(nextStatus === "declined" ? "Call declined" : "Call ended");
+              clearInterval(timer);
               stream.current?.getTracks().forEach(track => track.stop());
               peer.current?.close();
+              if (channel.current) db.removeChannel(channel.current);
+              window.setTimeout(() => {
+                if (alive.current) navigate("/chat", { replace: true });
+              }, 700);
             }
           })
           .subscribe(async state => {
@@ -199,7 +220,6 @@ export default function Call() {
             }
           }
         });
-        timer = setInterval(() => setSeconds(value => value + 1), 1000);
       } catch (cause) {
         if (!cancelled && alive.current) {
           setError(cause?.message || "Allow camera and microphone access, then try again.");
@@ -236,8 +256,19 @@ export default function Call() {
   }
 
   async function endCall() {
-    try { if (sessionId) await requireSupabase().from("call_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", sessionId); }
-    finally { stream.current?.getTracks().forEach(track => track.stop()); peer.current?.close(); navigate("/chat"); }
+    terminalHandled.current = true;
+    try {
+      if (sessionId) {
+        const db = requireSupabase();
+        await db.from("call_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", sessionId).in("status", ["ringing", "connecting"]);
+        await db.from("call_sessions").update({ status: "ended", ended_at: new Date().toISOString() }).eq("id", sessionId).eq("status", "connected");
+      }
+    } finally {
+      stream.current?.getTracks().forEach(track => track.stop());
+      peer.current?.close();
+      if (channel.current) requireSupabase().removeChannel(channel.current);
+      navigate("/chat", { replace: true });
+    }
   }
 
   if (!params.get("callId") && !sessionId) return createPortal(<main className="screen-page call-start call-start-redesign"><div className="call-start-orbit"><span>♡</span><i>✦</i><b>2</b></div><div className="eyebrow">A LITTLE CLOSER</div><h1>Make their day.<br /><em>Call your person.</em></h1><p className="muted">A private space for the voices and faces you never get tired of.</p>{incomingCall && <section className="incoming-call-card call-incoming-redesign"><div className="call-incoming-icon">{incomingCall.media_mode === "audio" ? <Mic /> : <Video />}</div><div><span className="eyebrow">INCOMING CALL</span><b>Your person is calling</b><p>{incomingCall.media_mode === "audio" ? "Voice call" : "Video call"} · Just the two of you</p></div><div className="call-start-actions"><button className="btn btn-primary" onClick={answerIncomingCall}>Answer</button><button className="btn call-decline" onClick={declineIncomingCall}>Decline</button></div></section>}{error && <div className="auth-error">{error}</div>}<section className="call-choice-card"><span className="eyebrow">CHOOSE YOUR MOMENT</span><button className="call-choice call-choice-audio" onClick={() => startCall("audio")}><span className="call-choice-icon"><Mic size={21} /></span><span><b>Voice call</b><small>Just hear their voice</small></span><i>→</i></button><button className="call-choice call-choice-video" onClick={() => startCall("video")}><span className="call-choice-icon"><Video size={21} /></span><span><b>Video call</b><small>See that lovely face</small></span><i>→</i></button></section><p className="call-permission-note">Calls need microphone access. Video calls also need camera access. For the best connection, use a stable network.</p></main>, document.body);

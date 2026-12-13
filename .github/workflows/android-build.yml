@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - "App.jsx"
+      - "Settings.jsx"
+      - "Layout.jsx"
+      - "push.js"
+      - "supabase/functions/**"
       - "native/**"
       - "capacitor.config.ts"
       - "package.json"

@@ -1,4 +1,4 @@
-alter table public.couples
+alter table public.profiles add column if not exists relationship_reminders_enabled boolean not null default true;\n\nalter table public.couples
   add column if not exists anniversary_date date,
   add column if not exists birthday_owner date,
   add column if not exists birthday_partner date,

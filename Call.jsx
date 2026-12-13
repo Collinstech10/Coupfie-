@@ -12,8 +12,9 @@ export default function Call() {
   const coupleId = useStore(s => s.coupleId);
   const couple = useStore(s => s.couple || {});
   const ownerId = useStore(s => s.coupleOwnerId);
+  const routeCallId = params.get("callId");
   const mediaMode = params.get("media") === "audio" ? "audio" : "video";
-  const [sessionId, setSessionId] = useState(params.get("callId"));
+  const [sessionId, setSessionId] = useState(routeCallId);
   const [incomingCall, setIncomingCall] = useState(null);
   const [status, setStatus] = useState("Ready to call");
   const [error, setError] = useState("");
@@ -34,9 +35,17 @@ export default function Call() {
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
+  // Keep the active session in sync when a notification or incoming-call banner
+  // changes the query string without remounting the route.
+  useEffect(() => {
+    if (routeCallId && routeCallId !== sessionId) setSessionId(routeCallId);
+  }, [routeCallId, sessionId]);
+
   useEffect(() => {
     if (!user?.id || !coupleId || sessionId) return;
-    const db = requireSupabase();
+    let db;
+    try { db = requireSupabase(); }
+    catch (cause) { setError(cause.message || "Call service is unavailable."); return; }
     let active = true;
     const loadIncoming = async () => {
       const { data, error: incomingError } = await db.from("call_sessions")
@@ -79,8 +88,14 @@ export default function Call() {
 
     async function setup() {
       try {
-        const { data: call, error: callError } = await db.from("call_sessions").select("*").eq("id", sessionId).single();
+        setStatus("Preparing your call…");
+        setError("");
+        remoteSet.current = false;
+        incomingCandidates.current = [];
+        seenSignals.current.clear();
+        const { data: call, error: callError } = await db.from("call_sessions").select("*").eq("id", sessionId).maybeSingle();
         if (callError) throw callError;
+        if (!call) throw new Error("This call link is no longer valid. Start a new call from Coupfie.");
         if (call.caller_id !== user.id && call.callee_id !== user.id) throw new Error("You are not a participant in this call.");
         if (["ended", "declined"].includes(call.status)) throw new Error("This call has already ended.");
         role.current = call.caller_id === user.id ? "caller" : "callee";
@@ -160,8 +175,12 @@ export default function Call() {
           })
           .subscribe(async state => {
           if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
-            setError("Call signaling could not connect. Confirm the call migration is applied and Realtime is enabled.");
+            setStatus("Call connection unavailable");
+            setError("Call signaling could not connect. Check your connection and try again.");
             return;
+          }
+          if (state === "CLOSED") {
+            setStatus("Call signaling disconnected");
           }
           if (state === "SUBSCRIBED") {
             try {
@@ -183,7 +202,7 @@ export default function Call() {
         timer = setInterval(() => setSeconds(value => value + 1), 1000);
       } catch (cause) {
         if (!cancelled && alive.current) {
-          setError(cause.message || "Allow camera and microphone access, then try again.");
+          setError(cause?.message || "Allow camera and microphone access, then try again.");
           setStatus("Call unavailable");
         }
       }

@@ -7,6 +7,9 @@ on:
     paths:
       - "init"
       - "App.jsx"
+      - "Call.jsx"
+      - "CallErrorBoundary.jsx"
+      - "call.css"
       - "Settings.jsx"
       - "Layout.jsx"
       - "push.js"
@@ -20,6 +23,9 @@ on:
   pull_request:
     paths:
       - "App.jsx"
+      - "Call.jsx"
+      - "CallErrorBoundary.jsx"
+      - "call.css"
       - "native/**"
       - "capacitor.config.ts"
       - "package.json"

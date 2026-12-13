@@ -180,7 +180,7 @@ export default function Moments() {
     if (!event) return;
     const isAnniversary = event.type === "anniversary";
     const names = `${couple.nameA || "You"} & ${couple.nameB || "your love"}`;
-    const years = anniversary ? Math.max(0, new Date().getFullYear() - toLocalDate(anniversary).getFullYear()) : 0;
+    const years = anniversary ? Math.max(0, event.date.getFullYear() - toLocalDate(anniversary).getFullYear()) : 0;
     const title = isAnniversary ? `Happy Anniversary, ${names}! ❤️` : `A special birthday for ${names}! 🎂`;
     const prayer = isAnniversary
       ? "May your love keep growing in patience, kindness, peace and joy. May you keep choosing each other, creating beautiful memories and finding strength in every season. Amen. ❤️"

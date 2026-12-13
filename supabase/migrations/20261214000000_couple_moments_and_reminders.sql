@@ -19,8 +19,11 @@ create table if not exists public.couple_moment_checkins (
   unique (couple_id, week_start)
 );
 alter table public.couple_moment_checkins enable row level security;
+drop policy if exists "Couple members read moment checkins" on public.couple_moment_checkins;
 create policy "Couple members read moment checkins" on public.couple_moment_checkins for select to authenticated using (public.is_couple_member(couple_id));
+drop policy if exists "Couple members create moment checkins" on public.couple_moment_checkins;
 create policy "Couple members create moment checkins" on public.couple_moment_checkins for insert to authenticated with check (public.is_couple_member(couple_id));
+drop policy if exists "Couple members update moment checkins" on public.couple_moment_checkins;
 create policy "Couple members update moment checkins" on public.couple_moment_checkins for update to authenticated using (public.is_couple_member(couple_id)) with check (public.is_couple_member(couple_id));
 grant select, insert on public.couple_moment_checkins to authenticated;
 grant update (answer_owner, answer_partner, updated_at) on public.couple_moment_checkins to authenticated;
@@ -47,9 +50,10 @@ begin
   return new;
 end;
 $$;
+drop trigger if exists moment_checkin_answer_guard on public.couple_moment_checkins;
 create trigger moment_checkin_answer_guard before insert or update on public.couple_moment_checkins for each row execute function public.guard_moment_checkin_answers();
 alter table public.couple_moment_checkins replica identity full;
-alter publication supabase_realtime add table public.couple_moment_checkins;
+do $ begin alter publication supabase_realtime add table public.couple_moment_checkins; exception when duplicate_object then null; end $;
 
 create table if not exists public.moment_reminder_deliveries (
   id bigint generated always as identity primary key,

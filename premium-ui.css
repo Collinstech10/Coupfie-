@@ -1353,3 +1353,82 @@ html[data-theme="night"] .walking-progress-ring:before{background:#382c3a;box-sh
 html[data-theme="night"] .walking-progress-ring strong,html[data-theme="night"] .walking-goal-line b,html[data-theme="night"] .walking-person b{color:#f7edf2}
 html[data-theme="night"] .walking-home-tile{background:#302532;border-color:#594858;color:#f7edf2}
 @media(max-width:390px){.walking-main-card{padding:16px}.walking-progress-ring{width:190px;height:190px}.walking-progress-ring strong{font-size:33px}.walking-couple-card,.walking-week-card{padding:15px}}
+
+
+/* Final active-call viewport pass — overrides legacy call rules loaded above. */
+.real-call-page.call-stage-redesign{
+  position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;
+  min-height:0!important;max-height:100dvh!important;margin:0!important;padding:
+  calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))!important;
+  display:block!important;overflow:hidden!important;box-sizing:border-box!important;
+  background:radial-gradient(ellipse at 50% 0%,#574151 0%,#2b202e 46%,#1d1722 100%)!important;
+}
+.real-call-page.call-stage-redesign .call-stage-top{
+  position:absolute!important;z-index:8!important;top:calc(10px + env(safe-area-inset-top))!important;
+  left:14px!important;right:14px!important;height:44px!important;min-height:44px!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+}
+.real-call-page.call-stage-redesign .call-videos{
+  position:absolute!important;inset:calc(66px + env(safe-area-inset-top)) 10px calc(112px + env(safe-area-inset-bottom))!important;
+  display:block!important;min-height:0!important;width:auto!important;height:auto!important;
+  overflow:hidden!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:28px!important;
+  background:radial-gradient(ellipse at 50% 42%,#594456 0%,#302432 55%,#211a28 100%)!important;
+}
+.real-call-page.call-stage-redesign .call-videos video:first-child{
+  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;object-fit:cover!important;background:transparent!important;
+}
+.real-call-page.call-stage-redesign .call-videos video:nth-child(2){
+  position:absolute!important;z-index:3!important;top:14px!important;right:14px!important;bottom:auto!important;
+  width:clamp(96px,28vw,124px)!important;height:clamp(132px,36vw,166px)!important;
+  max-width:34%!important;max-height:34%!important;border:2px solid rgba(255,255,255,.78)!important;
+  border-radius:20px!important;object-fit:cover!important;background:#403243!important;
+}
+.real-call-page.call-stage-redesign .call-overlay{
+  position:absolute!important;z-index:5!important;top:calc(82px + env(safe-area-inset-top))!important;
+  right:20px!important;left:20px!important;bottom:auto!important;display:flex!important;
+  align-items:center!important;flex-direction:column!important;gap:8px!important;text-align:center!important;
+  pointer-events:none!important;text-shadow:0 2px 14px rgba(0,0,0,.55)!important;
+}
+.real-call-page.call-stage-redesign .call-overlay>b{
+  max-width:82%!important;font:900 clamp(21px,6vw,28px)/1.15 Nunito,sans-serif!important;
+  overflow-wrap:anywhere!important;
+}
+.real-call-page.call-stage-redesign .call-overlay>small{
+  max-width:90%!important;color:#f0dfe9!important;font-size:11px!important;line-height:1.45!important;
+}
+.real-call-page.call-stage-redesign .call-live-pill{font-size:10px!important;padding:8px 13px!important}
+.real-call-page.call-stage-redesign .call-controls{
+  position:absolute!important;z-index:10!important;right:0!important;left:0!important;
+  bottom:calc(18px + env(safe-area-inset-bottom))!important;width:100%!important;
+  min-height:68px!important;padding:0 22px!important;box-sizing:border-box!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;gap:16px!important;
+  margin:0!important;transform:none!important;
+}
+.real-call-page.call-stage-redesign .call-controls button{
+  display:grid!important;place-items:center!important;width:56px!important;height:56px!important;
+  min-width:56px!important;max-width:56px!important;flex:0 0 56px!important;
+  margin:0!important;border-radius:20px!important;box-sizing:border-box!important;
+}
+.real-call-page.call-stage-redesign .call-controls button.hangup{
+  width:66px!important;height:66px!important;min-width:66px!important;max-width:66px!important;
+  flex:0 0 66px!important;border-radius:23px!important;
+}
+.real-call-page.call-stage-redesign .call-error{
+  position:absolute!important;z-index:9!important;top:calc(158px + env(safe-area-inset-top))!important;
+  right:20px!important;left:20px!important;max-height:18vh!important;overflow:auto!important;
+}
+.real-call-page.call-stage-redesign .call-audio-unlock{
+  position:absolute!important;z-index:9!important;bottom:calc(102px + env(safe-area-inset-bottom))!important;
+}
+@media(max-height:700px){
+ .real-call-page.call-stage-redesign .call-videos{inset:calc(58px + env(safe-area-inset-top)) 8px calc(98px + env(safe-area-inset-bottom))!important}
+ .real-call-page.call-stage-redesign .call-controls{bottom:calc(10px + env(safe-area-inset-bottom))!important;min-height:58px!important}
+ .real-call-page.call-stage-redesign .call-controls button{width:50px!important;height:50px!important;min-width:50px!important;max-width:50px!important;flex-basis:50px!important}
+ .real-call-page.call-stage-redesign .call-controls button.hangup{width:58px!important;height:58px!important;min-width:58px!important;max-width:58px!important;flex-basis:58px!important}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .real-call-page.call-stage-redesign .call-videos{inset:54px 10px 76px!important}
+ .real-call-page.call-stage-redesign .call-overlay{top:62px!important}
+ .real-call-page.call-stage-redesign .call-controls{bottom:6px!important}
+}

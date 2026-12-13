@@ -153,3 +153,83 @@
   .moments-date-form label span{font-size:13px!important}
   .moments-date-form input,.moments-date-form select{min-height:48px;font-size:14px!important}
 }
+
+
+/* Important Dates: keep every control visible, compact and readable on phones.
+   These scoped rules outrank generic form styles loaded elsewhere. */
+.moments-page .moments-section .moments-date-form{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:16px!important;
+  align-items:stretch!important;
+}
+.moments-page .moments-section .moments-date-form>label{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:8px!important;
+  align-content:start!important;
+  align-items:start!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:0!important;
+  padding:0!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.moments-page .moments-section .moments-date-form>label>span{
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+  min-height:22px!important;
+  margin:0!important;
+  padding:0!important;
+  color:#514451!important;
+  font-size:14px!important;
+  line-height:1.35!important;
+  font-weight:650!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+.moments-page .moments-section .moments-date-form>label>input,
+.moments-page .moments-section .moments-date-form>label>select{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  height:50px!important;
+  min-height:50px!important;
+  margin:0!important;
+  padding:0 13px!important;
+  border:1px solid #d8cbd6!important;
+  border-radius:13px!important;
+  background:#fff!important;
+  color:#302737!important;
+  -webkit-text-fill-color:#302737!important;
+  font-size:15px!important;
+  line-height:normal!important;
+  opacity:1!important;
+  visibility:visible!important;
+  appearance:auto!important;
+  box-shadow:0 2px 7px rgba(48,39,55,.04)!important;
+}
+.moments-page .moments-section .moments-date-form>label>input:focus,
+.moments-page .moments-section .moments-date-form>label>select:focus{
+  outline:3px solid rgba(190,105,157,.18)!important;
+  border-color:#bd78a2!important;
+}
+.moments-page .moments-section .moments-date-form .moments-save{
+  min-height:56px!important;
+  margin-top:4px!important;
+}
+:root[data-theme="night"] .moments-page .moments-section .moments-date-form>label>span{
+  color:#eee2ed!important;
+}
+:root[data-theme="night"] .moments-page .moments-section .moments-date-form>label>input,
+:root[data-theme="night"] .moments-page .moments-section .moments-date-form>label>select{
+  background:#29222c!important;
+  border-color:#594858!important;
+  color:#f3eaf1!important;
+  -webkit-text-fill-color:#f3eaf1!important;
+  color-scheme:dark!important;
+}

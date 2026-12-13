@@ -18,7 +18,7 @@ self.addEventListener("push", event => {
       vibrate: data.kind === "call" ? [250, 100, 250, 100, 250] : [120, 60, 120],
       data: { url, kind: data.kind || "message" },
       actions: data.kind === "call"
-        ? [{ action: "open", title: "Answer" }, { action: "dismiss", title: "Dismiss" }]
+        ? [{ action: "open", title: "Open call" }, { action: "dismiss", title: "Dismiss" }]
         : [{ action: "open", title: "Open Coupfie" }]
     });
   })());

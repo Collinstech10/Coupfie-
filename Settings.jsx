@@ -26,6 +26,30 @@ export default function Settings() {
     setName(user?.user_metadata?.display_name || "");
   }, [user]);
 
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    requireSupabase().from("profiles").select("relationship_reminders_enabled").eq("id", user.id).maybeSingle()
+      .then(({ data, error: queryError }) => {
+        if (active && !queryError && data) updateSettings({ notifications: data.relationship_reminders_enabled !== false });
+      });
+    return () => { active = false; };
+  }, [user?.id, updateSettings]);
+
+  async function toggleRelationshipReminders() {
+    const enabled = !settings.notifications;
+    setError(""); setMessage("");
+    try {
+      const { error: updateError } = await requireSupabase().from("profiles")
+        .update({ relationship_reminders_enabled: enabled }).eq("id", user.id);
+      if (updateError) throw updateError;
+      updateSettings({ notifications: enabled });
+      setMessage(enabled ? "Relationship reminders enabled." : "Relationship reminders paused.");
+    } catch (cause) {
+      setError(cause.message || "Couldn't update relationship reminders.");
+    }
+  }
+
   const [push, setPush] = useState("off");
   const [nativePush, setNativePush] = useState("off");
   const isNativeApp = Capacitor.isNativePlatform();
@@ -234,7 +258,7 @@ export default function Settings() {
           </div>
           {canInstall && <button type="button" className="text-button" onClick={installApp}><Download size={15} /> Install</button>}
         </div>}
-        <div className="settings-toggle-row"><div><b>Relationship reminders</b><small>Prompts and shared moments</small></div><button type="button" className={`toggle ${settings.notifications ? "on" : ""}`} onClick={() => updateSettings({ notifications: !settings.notifications })} aria-label="Toggle relationship reminders"><i /></button></div>
+        <div className="settings-toggle-row"><div><b>Relationship reminders</b><small>Prompts and shared moments</small></div><button type="button" className={`toggle ${settings.notifications ? "on" : ""}`} onClick={toggleRelationshipReminders} aria-label="Toggle relationship reminders"><i /></button></div>
       </section>
 
       <section className="settings-section">

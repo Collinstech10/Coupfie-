@@ -149,7 +149,11 @@ export const useStore = create(persist((set, get) => ({
         partnerName,
         partnerId: couple.partner_id || null,
         joined: Boolean(couple.partner_id),
-        createdAt: couple.created_at
+        createdAt: couple.created_at,
+        anniversaryDate: couple.anniversary_date || "",
+        myBirthday: isOwner ? (couple.birthday_owner || "") : (couple.birthday_partner || ""),
+        partnerBirthday: isOwner ? (couple.birthday_partner || "") : (couple.birthday_owner || ""),
+        menuRefreshDays: couple.menu_refresh_days || 7
       },
       messages: (messages || []).map(row => ({
         id: row.id,

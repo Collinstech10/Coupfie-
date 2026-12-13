@@ -131,9 +131,14 @@ Deno.serve(async (req: Request) => {
     url = `/call?callId=${encodeURIComponent(String(record.id))}&media=${audio ? "audio" : "video"}`;
     tag = `call-${String(record.id)}`;
   } else if (eventType === "moment") {
-    recipientIds = Array.isArray(record.recipient_ids)
+    const requestedIds = Array.isArray(record.recipient_ids)
       ? record.recipient_ids.map(String).filter(Boolean)
       : [];
+    if (requestedIds.length) {
+      const { data: enabledMembers } = await admin.from("profiles")
+        .select("id").in("id", requestedIds).eq("relationship_reminders_enabled", true);
+      recipientIds = (enabledMembers || []).map(member => member.id);
+    }
     title = String(record.title || "A Coupfie moment");
     body = String(record.body || "A special moment is coming up.");
     url = String(record.url || "/moments");

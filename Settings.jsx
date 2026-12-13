@@ -29,10 +29,17 @@ export default function Settings() {
   const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
   useEffect(() => {
-    pushStatus().then(setPush);
+    const refreshPush = () => pushStatus().then(setPush);
+    refreshPush();
+    window.addEventListener("focus", refreshPush);
+    document.addEventListener("visibilitychange", refreshPush);
     const update = () => setCanInstall(Boolean(window.__installPrompt));
     window.addEventListener("coupfie:install-ready", update);
-    return () => window.removeEventListener("coupfie:install-ready", update);
+    return () => {
+      window.removeEventListener("coupfie:install-ready", update);
+      window.removeEventListener("focus", refreshPush);
+      document.removeEventListener("visibilitychange", refreshPush);
+    };
   }, []);
 
   async function togglePush() {
@@ -144,10 +151,10 @@ export default function Settings() {
         <div className="settings-section-heading"><Bell size={18} /><div><b>Notifications</b><small>Control app reminders</small></div></div>
         <div className="settings-toggle-row">
           <div>
-            <b>Message notifications</b>
-            <small>{push === "unsupported" ? "This browser can't show notifications." : push === "ios-install" ? "On iPhone, add Coupfie to your Home Screen first, then turn this on." : push === "blocked" ? "Blocked. Allow notifications for this site in your browser settings." : "Get a notification when your partner messages you."}</small>
+            <b>Messages & incoming calls</b>
+            <small>{push === "unsupported" ? "This browser can't show notifications." : push === "ios-install" ? "On iPhone, add Coupfie to your Home Screen first, then turn this on." : push === "blocked" ? "Blocked. Allow notifications for this site in your browser settings." : "Get alerts for new messages and incoming voice or video calls, even when Coupfie is closed."}</small>
           </div>
-          <button type="button" className={`toggle ${push === "on" ? "on" : ""}`} onClick={togglePush} disabled={push === "unsupported" || push === "ios-install" || push === "blocked"} aria-label="Toggle message notifications"><i /></button>
+          <button type="button" className={`toggle ${push === "on" ? "on" : ""}`} onClick={togglePush} disabled={push === "unsupported" || push === "ios-install" || push === "blocked"} aria-label="Toggle message and call notifications"><i /></button>
         </div>
         {!installed && <div className="settings-toggle-row">
           <div>

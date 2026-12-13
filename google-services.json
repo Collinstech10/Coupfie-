@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "11447570746",
+    "project_id": "coupfie",
+    "storage_bucket": "coupfie.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:11447570746:android:8f786378a8428010960003",
+        "android_client_info": {
+          "package_name": "com.collinstech.coupfie"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "AIzaSyAkv9dTl6F6OP6uJnd3LfivvI1UyDBE0Zc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

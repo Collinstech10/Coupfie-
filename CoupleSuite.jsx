@@ -66,7 +66,7 @@ export default function CoupleSuite(){
  function randomTruth(){const p=prompts.truth[Math.floor(Math.random()*prompts.truth.length)];setTitle(p);setKind("truth");}
  async function saveGame(board){const existing=rows.find(x=>x.kind==="arcade"&&!x.completed_at);if(existing){const {error}=await db.from("couple_hub_items").update({payload:{board,turn:turn==="X"?"O":"X",updated_by:user.id}}).eq("id",existing.id);if(error)setError(error.message);else{setGame(board);setTurn(turn==="X"?"O":"X");load()}}else{setGame(board);await save("arcade",{title:"Tic-tac-toe",body:"Our shared game",payload:{board,turn:"O"}});setTurn("O")}}
  const activeGame=rows.find(x=>x.kind==="arcade"&&!x.completed_at);
- useEffect(()=>{if(activeGame?.payload?.board){setGame(activeGame.payload.board);setTurn(activeGame.payload.turn||"X")}},[activeGame?.id,activeGame?.updated_at]);
+ useEffect(()=>{if(activeGame?.payload?.board){setGame(activeGame.payload.board);setTurn(activeGame.payload.turn||"X")}},[activeGame?.id,activeGame?.updated_at,activeGame?.payload?.board,activeGame?.payload?.turn]);
  const cfg=config[kind];
  const tab=features.find(x=>x[0]===kind);
  return <main className="suite-page"><header className="suite-top"><Link to="/together"><ArrowLeft size={17}/> Our little world</Link><span>COUPFIE · THE TWO OF US</span></header>

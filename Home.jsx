@@ -180,6 +180,7 @@ export default function Home() {
         <Link to="/memories" className="quick-tile tile-yellow"><span className="tile-icon"><Images/></span><b>Memories</b><small>Keep the good bits</small><ArrowUpRight className="tile-arrow"/></Link>
       </div>
       <Link to="/moments" className="walking-home-tile moments-home-tile"><span className="walking-home-icon"><CalendarHeart/></span><span><b>Our Moments</b><small>Anniversaries, birthdays and little plans for two</small></span><ArrowUpRight/></Link>
+      <Link to="/suite" className="walking-home-tile moments-home-tile"><span className="walking-home-icon"><SparklesIcon/></span><span><b>Relationship Suite</b><small>Time capsules, love letters, games and more</small></span><ArrowUpRight/></Link>
       <Link to="/together" className="walking-home-tile moments-home-tile"><span className="walking-home-icon"><SparklesIcon/></span><span><b>Our little world</b><small>Calendar, love notes, moods, date nights and shared dreams</small></span><ArrowUpRight/></Link>
       <Link to="/walking" className="walking-home-tile"><span className="walking-home-icon"><Footprints/></span><span><b>Walk together</b><small>Count your steps and cheer each other on</small></span><ArrowUpRight/></Link>
       <Link to="/location" className="location-strip home-location-strip"><span className="location-icon"><MapPin/></span><span><b>Little check-in</b><small>Share your location privately</small></span><ArrowUpRight/></Link>

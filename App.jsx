@@ -19,6 +19,8 @@ import { useStore } from "./useStore";
 import ChristmasSeason from "./ChristmasSeason";
 import Moments from "./Moments";
 import Together from "./Together";
+import CoupleSuite from "./CoupleSuite";
+import "./couple-suite.css";
 import "./together.css";
 
 function EntryRedirect() {
@@ -41,6 +43,7 @@ export default function App() {
       <Route path="/home" element={<Home />} />
       <Route path="/moments" element={<Moments />} />
       <Route path="/together" element={<Together />} />
+      <Route path="/suite" element={<CoupleSuite />} />
       <Route path="/chat" element={<Chat />} />
       <Route path="/call" element={<CallErrorBoundary><Call /></CallErrorBoundary>} />
       <Route path="/games" element={<Games />} />

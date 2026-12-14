@@ -18,6 +18,8 @@ import Walking from "./Walking";
 import { useStore } from "./useStore";
 import ChristmasSeason from "./ChristmasSeason";
 import Moments from "./Moments";
+import Together from "./Together";
+import "./together.css";
 
 function EntryRedirect() {
   const session = useStore(s => s.session);
@@ -38,6 +40,7 @@ export default function App() {
       <Route path="/invite" element={<Invite />} />
       <Route path="/home" element={<Home />} />
       <Route path="/moments" element={<Moments />} />
+      <Route path="/together" element={<Together />} />
       <Route path="/chat" element={<Chat />} />
       <Route path="/call" element={<CallErrorBoundary><Call /></CallErrorBoundary>} />
       <Route path="/games" element={<Games />} />

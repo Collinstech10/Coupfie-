@@ -15,3 +15,8 @@ drop policy if exists "Couple members upload voice notes" on storage.objects;
 create policy "Couple members upload voice notes" on storage.objects for insert to authenticated with check(bucket_id='couple-voice-notes' and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.couple_id::text=(storage.foldername(name))[1]));
 drop policy if exists "Couple members read voice notes" on storage.objects;
 create policy "Couple members read voice notes" on storage.objects for select to authenticated using(bucket_id='couple-voice-notes' and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.couple_id::text=(storage.foldername(name))[1]));
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='couple_hub_items') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.couple_hub_items;
+  END IF;
+END $$;

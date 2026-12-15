@@ -124,7 +124,11 @@ jobs:
           keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           # PKCS12 stores use the store password for the private-key entry.
           # Confirm the alias and key entry; Gradle performs the actual signing check.
-          keytool -list -v -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -q "PrivateKeyEntry"
+          KEY_INFO="$(keytool -list -v -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS")"
+          if [[ "$KEY_INFO" != *"PrivateKeyEntry"* ]]; then
+            echo "The configured alias is not a private-key entry."
+            exit 1
+          fi
           echo "Keystore alias and private-key entry verified."
 
       - name: Build signed release APK and AAB

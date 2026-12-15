@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -14,7 +14,7 @@ const pin = (kind) => L.divIcon({
 
 function FitPoints({ points }) {
   const map = useMap();
-  useMemo(() => {
+  useEffect(() => {
     if (!points.length) return;
     if (points.length === 1) {
       map.setView([points[0].latitude, points[0].longitude], 15);
@@ -22,7 +22,7 @@ function FitPoints({ points }) {
     }
     const bounds = L.latLngBounds(points.map(point => [point.latitude, point.longitude]));
     map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
-  }, [map, points]);
+  }, [map, points.map(point => `${point.latitude},${point.longitude}`).join("|")]);
   return null;
 }
 
@@ -32,7 +32,7 @@ export default function ConnectMap({ mine, partner, myName = "You", partnerName 
   );
   const center = points.length
     ? [Number(points[0].latitude), Number(points[0].longitude)]
-    : [6.5244, 3.3792];
+    : [6.5, 3.5];
 
   return (
     <div className="connect-map-shell">

@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {Capacitor, registerPlugin} from "@capacitor/core";
+import {Device} from "@capacitor/device";
 import {LocalNotifications} from "@capacitor/local-notifications";
 const BackgroundGeolocation = registerPlugin("BackgroundGeolocation");
 import {BatteryCharging,Heart,MapPin,Navigation,ShieldCheck,Siren,Moon,History,Zap,Footprints} from "lucide-react";
@@ -32,7 +33,41 @@ export default function Location(){
  useEffect(()=>{refresh()},[refresh]);
  useEffect(()=>{let cancelled=false;const resetStaleWatcher=async()=>{const staleId=nativeWatch.current;if(!staleId)return;try{await BackgroundGeolocation.removeWatcher({id:staleId})}catch{}if(cancelled)return;nativeWatch.current=null;localStorage.removeItem("coupfie-bg-location-watcher");setTracking(false)};resetStaleWatcher();return()=>{cancelled=true}},[]);
  useEffect(()=>{if(!coupleId)return;const ch=db.channel("connect-"+coupleId).on("postgres_changes",{event:"*",schema:"public",table:"locations",filter:"couple_id=eq."+coupleId},refresh).on("postgres_changes",{event:"*",schema:"public",table:"device_status",filter:"couple_id=eq."+coupleId},refresh).on("postgres_changes",{event:"INSERT",schema:"public",table:"safety_checkins",filter:"couple_id=eq."+coupleId},refresh).subscribe();return()=>db.removeChannel(ch)},[coupleId,db,refresh]);
- useEffect(()=>{let active=true;let info;const sync=async()=>{try{if(!navigator.getBattery)return;info=await navigator.getBattery();const save=async()=>{const level=Math.round(info.level*100);if(active)setBattery({level,charging:info.charging});await db.from("device_status").upsert({user_id:user.id,couple_id:coupleId,battery_level:level,charging:info.charging,is_online:true,updated_at:new Date().toISOString()},{onConflict:"user_id"})};await save();info.addEventListener("levelchange",save);info.addEventListener("chargingchange",save)}catch{}};if(coupleId&&user?.id)sync();return()=>{active=false;if(info){info.removeEventListener("levelchange",()=>{});info.removeEventListener("chargingchange",()=>{})}}},[coupleId,user?.id,db]);
+ useEffect(()=>{
+  let active=true, timer=null, webBattery=null;
+  const sync=async()=>{
+   try{
+    let level=null, charging=false;
+    if(Capacitor.isNativePlatform()){
+     const info=await Device.getBatteryInfo();
+     if(Number.isFinite(info.batteryLevel))level=Math.round(info.batteryLevel*100);
+     charging=!!info.isCharging;
+    }else if(typeof navigator.getBattery==="function"){
+     webBattery=webBattery||await navigator.getBattery();
+     level=Math.round(webBattery.level*100);
+     charging=!!webBattery.charging;
+    }
+    if(!active||level===null)return;
+    setBattery({level,charging});
+    const {error:e}=await db.from("device_status").upsert({
+     user_id:user.id,couple_id:coupleId,battery_level:level,charging,
+     is_online:true,updated_at:new Date().toISOString()
+    },{onConflict:"user_id"});
+    if(e)console.warn("Coupfie battery status sync failed:",e.message);
+   }catch(e){console.warn("Coupfie battery status unavailable:",e?.message||e)}
+  };
+  const onVisible=()=>{if(document.visibilityState==="visible")sync()};
+  if(coupleId&&user?.id){
+   sync();
+   timer=setInterval(sync,30000);
+   document.addEventListener("visibilitychange",onVisible);
+  }
+  return()=>{
+   active=false;
+   if(timer)clearInterval(timer);
+   document.removeEventListener("visibilitychange",onVisible);
+  };
+ },[coupleId,user?.id,db]);
  const savePoint=useCallback(async p=>{const c=p.coords,now=Date.now();setMine({latitude:c.latitude,longitude:c.longitude,updated_at:new Date(now).toISOString()});if(now-saved.current<30000)return;saved.current=now;
   const speed=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):null;
   const [a,b]=await Promise.all([

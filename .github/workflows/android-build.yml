@@ -121,9 +121,22 @@ jobs:
         run: |
           set -euo pipefail
           STORE="android/app/coupfie-release.jks"
-          # Confirm the keystore opens and the configured alias exists.
-          # Gradle will verify that the private key can actually sign the release.
-          keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          # Print safe diagnostics only; never print passwords or key material.
+          if [ ! -s "$STORE" ]; then
+            echo "ERROR: release keystore file is missing or empty."
+            ls -l android/app || true
+            exit 1
+          fi
+          echo "Keystore file exists; checking configured alias..."
+          set +e
+          keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
+          status=$?
+          set -e
+          echo "keytool exit code: $status"
+          if [ "$status" -ne 0 ]; then
+            echo "ERROR: keystore could not be opened with the configured password/alias."
+            exit "$status"
+          fi
           echo "Keystore and alias verified."
 
       - name: Build signed release APK and AAB

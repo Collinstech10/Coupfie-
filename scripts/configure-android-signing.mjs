@@ -12,14 +12,16 @@ const appDir = path.resolve("android/app");
 const gradleFile = path.join(appDir, "build.gradle");
 const keystoreFile = path.join(appDir, "coupfie-release.jks");
 if (!fs.existsSync(gradleFile)) throw new Error("android/app/build.gradle not found");
-fs.writeFileSync(keystoreFile, Buffer.from(process.env.ANDROID_KEYSTORE_BASE64, "base64"), { mode: 0o600 });
+const keyBytes = Buffer.from(process.env.ANDROID_KEYSTORE_BASE64.replace(/\s/g, ""), "base64");
+if (!keyBytes.length) throw new Error("ANDROID_KEYSTORE_BASE64 is empty or invalid");
+fs.writeFileSync(keystoreFile, keyBytes, { mode: 0o600 });
 
 let gradle = fs.readFileSync(gradleFile, "utf8");
 if (gradle.includes("coupfieReleaseSigning")) {
   console.log("Coupfie release signing is already configured.");
   process.exit(0);
 }
-const signing = `
+const signing = \`
     signingConfigs {
         coupfieReleaseSigning {
             storeFile file("coupfie-release.jks")
@@ -28,11 +30,11 @@ const signing = `
             keyPassword System.getenv("ANDROID_KEY_PASSWORD")
         }
     }
-`;
-if (!/android\\s*\\{/.test(gradle)) throw new Error("Could not find Android Gradle configuration");
-gradle = gradle.replace(/android\\s*\\{/, (match) => match + signing);
-const releaseBlock = /release\\s*\\{/;
+\`;
+if (!/android\s*\{/.test(gradle)) throw new Error("Could not find Android Gradle configuration");
+gradle = gradle.replace(/android\s*\{/, (match) => match + signing);
+const releaseBlock = /release\s*\{/;
 if (!releaseBlock.test(gradle)) throw new Error("Could not find release buildType");
-gradle = gradle.replace(releaseBlock, (match) => match + "\\n            signingConfig signingConfigs.coupfieReleaseSigning");
+gradle = gradle.replace(releaseBlock, (match) => match + "\n            signingConfig signingConfigs.coupfieReleaseSigning");
 fs.writeFileSync(gradleFile, gradle);
 console.log("Configured signed Coupfie release build.");

@@ -1,4 +1,5 @@
 name: Build Coupfie Android APK
+# Re-run after fixing release signing script syntax.
 
 on:
   workflow_dispatch:

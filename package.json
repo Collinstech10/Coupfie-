@@ -37,6 +37,7 @@
     "typescript": "^5.8.3"
   },
   "overrides": {
-    "@babel/code-frame": "7.29.17"
+    "@babel/code-frame": "7.29.17",
+    "@babel/helpers": "7.29.17"
   }
 }

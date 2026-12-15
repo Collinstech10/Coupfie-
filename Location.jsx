@@ -1,64 +1,56 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { MapPin, ShieldCheck, Clock } from "lucide-react";
-import { useStore } from "./useStore";
-import { requireSupabase } from "./supabase";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {BatteryCharging,Heart,MapPin,Navigation,ShieldCheck,Siren,Moon,History,Zap,Footprints} from "lucide-react";
+import {Link} from "react-router-dom";
+import {useStore} from "./useStore";
+import {requireSupabase} from "./supabase";
+import "./connect.css";
 
-export default function Location() {
-  const navigate = useNavigate();
-  const coupleId = useStore(s => s.coupleId);
-  const user = useStore(s => s.user);
-  const [sharing, setSharing] = useState(false);
-  const [position, setPosition] = useState(null);
-  const [partnerPosition, setPartnerPosition] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!coupleId || !user) return;
-    const db = requireSupabase();
-    async function load() {
-      const { data } = await db.from("locations").select("*").eq("couple_id", coupleId);
-      (data || []).forEach(row => {
-        if (row.user_id === user.id) setSharing(row.sharing_enabled);
-        else {
-          const active = row.sharing_enabled && row.expires_at && new Date(row.expires_at).getTime() > Date.now();
-          setPartnerPosition(active ? { latitude: row.latitude, longitude: row.longitude, updated_at: row.updated_at, expires_at: row.expires_at } : null);
-        }
-      });
-    }
-    load();
-    const channel = db.channel(`location-${coupleId}`).on("postgres_changes", { event: "*", schema: "public", table: "locations", filter: `couple_id=eq.${coupleId}` }, load).subscribe();
-    return () => db.removeChannel(channel);
-  }, [coupleId, user?.id]);
-
-  async function toggleSharing() {
-    setError("");
-    if (!coupleId) { setError("Pair your accounts before sharing location."); return; }
-    if (!sharing) {
-      if (!navigator.geolocation) { setError("This browser does not support location sharing."); return; }
-      navigator.geolocation.getCurrentPosition(async point => {
-        const latitude = point.coords.latitude;
-        const longitude = point.coords.longitude;
-        setPosition({ latitude, longitude });
-        const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
-        const { error: saveError } = await requireSupabase().from("locations").upsert({ couple_id: coupleId, user_id: user.id, latitude, longitude, sharing_enabled: true, expires_at: expiresAt, updated_at: new Date().toISOString() }, { onConflict: "couple_id,user_id" });
-        if (saveError) setError(saveError.message); else setSharing(true);
-      }, cause => setError(cause.message || "Location permission is required."), { enableHighAccuracy: true });
-    } else {
-      const { error: saveError } = await requireSupabase().from("locations").update({ sharing_enabled: false, expires_at: null, updated_at: new Date().toISOString() }).eq("couple_id", coupleId).eq("user_id", user.id);
-      if (saveError) setError(saveError.message); else setSharing(false);
-    }
-  }
-
-  return (
-    <div className="screen-page">
-      <div className="eyebrow">PRIVATE LOCATION</div>
-      <h1>Close, even<br /><em>when you're apart.</em></h1>
-      {!coupleId ? <div className="safety-card"><ShieldCheck /><div><b>Pair your accounts first</b><p>Location sharing only works inside a shared couple space.</p><button className="text-button" onClick={() => navigate("/onboarding")}>Set up our space</button></div></div> : <>
-        <div className="location-status"><div className="status-icon"><MapPin /></div><div><b>{sharing ? "Location sharing is active" : "Location sharing is off"}</b><small>{position ? `${position.latitude.toFixed(4)}, ${position.longitude.toFixed(4)}` : partnerPosition ? `Partner: ${partnerPosition.latitude?.toFixed(4)}, ${partnerPosition.longitude?.toFixed(4)}` : "Only share when you choose"}</small></div><button className={`toggle ${sharing ? "on" : ""}`} onClick={toggleSharing}><i /></button></div>
-        {error && <div className="auth-error">{error}</div>}
-        <div className="safety-card"><ShieldCheck /><div><b>Private and reversible</b><p>Turn sharing off anytime. Your browser may ask for GPS permission.</p></div></div>
-      </>}
-    </div>
-  );
+const when=v=>v?new Date(v).toLocaleString([],{dateStyle:"medium",timeStyle:"short"}):"—";
+export default function Location(){
+ const coupleId=useStore(s=>s.coupleId), user=useStore(s=>s.user), couple=useStore(s=>s.couple||{});
+ const db=useMemo(()=>requireSupabase(),[]), watch=useRef(null), saved=useRef(0);
+ const [sharing,setSharing]=useState(false),[tracking,setTracking]=useState(false),[mine,setMine]=useState(null),[partner,setPartner]=useState(null),[history,setHistory]=useState([]),[devices,setDevices]=useState([]),[checks,setChecks]=useState([]),[sleep,setSleep]=useState([]),[battery,setBattery]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [start,setStart]=useState(""),[wake,setWake]=useState(""),[quality,setQuality]=useState("good");
+ const refresh=useCallback(async()=>{
+  if(!coupleId||!user?.id)return;
+  const [l,h,d,c,s]=await Promise.all([
+   db.from("locations").select("*").eq("couple_id",coupleId),
+   db.from("location_history").select("*").eq("couple_id",coupleId).order("recorded_at",{ascending:false}).limit(80),
+   db.from("device_status").select("*").eq("couple_id",coupleId),
+   db.from("safety_checkins").select("*").eq("couple_id",coupleId).order("created_at",{ascending:false}).limit(10),
+   db.from("sleep_logs").select("*").eq("couple_id",coupleId).order("created_at",{ascending:false}).limit(8)
+  ]);
+  const mineRow=l.data?.find(x=>x.user_id===user.id), partnerRow=l.data?.find(x=>x.user_id!==user.id);
+  setSharing(!!(mineRow?.sharing_enabled&&mineRow.expires_at&&new Date(mineRow.expires_at)>new Date()));
+  setMine(mineRow||null);setPartner(partnerRow?.sharing_enabled&&partnerRow.expires_at&&new Date(partnerRow.expires_at)>new Date()?partnerRow:null);
+  setHistory(h.data||[]);setDevices(d.data||[]);setChecks(c.data||[]);setSleep(s.data||[]);
+ },[coupleId,user?.id,db]);
+ useEffect(()=>{refresh()},[refresh]);
+ useEffect(()=>{if(!coupleId)return;const ch=db.channel("connect-"+coupleId).on("postgres_changes",{event:"*",schema:"public",table:"locations",filter:"couple_id=eq."+coupleId},refresh).on("postgres_changes",{event:"*",schema:"public",table:"device_status",filter:"couple_id=eq."+coupleId},refresh).on("postgres_changes",{event:"INSERT",schema:"public",table:"safety_checkins",filter:"couple_id=eq."+coupleId},refresh).subscribe();return()=>db.removeChannel(ch)},[coupleId,db,refresh]);
+ useEffect(()=>{let active=true;let info;const sync=async()=>{try{if(!navigator.getBattery)return;info=await navigator.getBattery();const save=async()=>{const level=Math.round(info.level*100);if(active)setBattery({level,charging:info.charging});await db.from("device_status").upsert({user_id:user.id,couple_id:coupleId,battery_level:level,charging:info.charging,is_online:true,updated_at:new Date().toISOString()},{onConflict:"user_id"})};await save();info.addEventListener("levelchange",save);info.addEventListener("chargingchange",save)}catch{}};if(coupleId&&user?.id)sync();return()=>{active=false;if(info){info.removeEventListener("levelchange",()=>{});info.removeEventListener("chargingchange",()=>{})}}},[coupleId,user?.id,db]);
+ const savePoint=useCallback(async p=>{const c=p.coords,now=Date.now();setMine({latitude:c.latitude,longitude:c.longitude,updated_at:new Date(now).toISOString()});if(now-saved.current<30000)return;saved.current=now;
+  const speed=Number.isFinite(c.speed)&&c.speed>=0?Math.round(c.speed*3.6):null;
+  const [a,b]=await Promise.all([
+   db.from("locations").upsert({couple_id:coupleId,user_id:user.id,latitude:c.latitude,longitude:c.longitude,sharing_enabled:true,expires_at:new Date(now+7200000).toISOString(),updated_at:new Date(now).toISOString()},{onConflict:"couple_id,user_id"}),
+   db.from("location_history").insert({couple_id:coupleId,user_id:user.id,latitude:c.latitude,longitude:c.longitude,accuracy_m:c.accuracy||null,speed_kmh:speed})
+  ]);if(a.error||b.error)setError(a.error?.message||b.error?.message);refresh();
+ },[coupleId,user?.id,db,refresh]);
+ const startTracking=()=>{setError("");if(!navigator.geolocation){setError("GPS is not supported on this device.");return}navigator.geolocation.getCurrentPosition(p=>{savePoint(p);watch.current=navigator.geolocation.watchPosition(savePoint,e=>setError(e.message),{enableHighAccuracy:true,maximumAge:10000,timeout:20000});setTracking(true)},e=>setError(e.message||"Allow location permission."),{enableHighAccuracy:true,timeout:20000})};
+ const stopTracking=async()=>{if(watch.current!==null)navigator.geolocation.clearWatch(watch.current);watch.current=null;setTracking(false);const {error:e}=await db.from("locations").upsert({couple_id:coupleId,user_id:user.id,sharing_enabled:false,expires_at:null,updated_at:new Date().toISOString()},{onConflict:"couple_id,user_id"});if(e)setError(e.message);refresh()};
+ const checkin=async kind=>{setBusy(true);const {error:e}=await db.from("safety_checkins").insert({couple_id:coupleId,user_id:user.id,kind});if(e)setError(e.message);else refresh();setBusy(false)};
+ const saveSleep=async e=>{e.preventDefault();setBusy(true);const {error:x}=await db.from("sleep_logs").insert({couple_id:coupleId,user_id:user.id,sleep_start:new Date(start).toISOString(),wake_time:new Date(wake).toISOString(),quality});if(x)setError(x.message);else{setStart("");setWake("");refresh()}setBusy(false)};
+ const mapUrl=p=>p&&`https://www.openstreetmap.org/?mlat=${p.latitude}&mlon=${p.longitude}#map=16/${p.latitude}/${p.longitude}`;
+ const partnerDevice=devices.find(x=>x.user_id!==user?.id),speed=history.find(x=>x.user_id===user?.id)?.speed_kmh;
+ const anniversary=couple.anniversaryDate||couple.anniversary_date,days=anniversary?Math.max(0,Math.floor((Date.now()-new Date(anniversary+"T00:00:00"))/86400000)):null;
+ if(!coupleId)return <section className="connect-page"><h1>Coupfie Connect</h1><p>Pair your accounts to use these private features.</p><Link to="/onboarding">Create your couple space</Link></section>;
+ return <section className="connect-page">
+  <header className="connect-hero"><small><Heart size={14}/> COUPFIE CONNECT</small><h1>Close, wherever<br/><em>life takes you.</em></h1><p>Private location and safety tools, always under your control.</p>{days!==null&&<b className="connect-days">{days.toLocaleString()} days together</b>}</header>
+  {error&&<div className="connect-error" role="alert">{error}</div>}
+  <article className="connect-card"><h2><MapPin/> Live location <small>{sharing?"SHARING ON":"SHARING OFF"}</small></h2><p>Your location updates while Coupfie is open. Shared points expire after two hours.</p><div className="connect-pair"><span><b>You</b><small>{mine?when(mine.updated_at):"No GPS point yet"}</small></span><span><b>Partner</b><small>{partner?when(partner.updated_at):"Not sharing right now"}</small></span></div>{mine?.latitude&&<a href={mapUrl(mine)} target="_blank" rel="noreferrer"><Navigation/> Open my map</a>}{partner?.latitude&&<a href={mapUrl(partner)} target="_blank" rel="noreferrer"><Navigation/> Open partner map</a>}<button className="connect-primary" onClick={tracking?stopTracking:startTracking}>{tracking?"Stop location sharing":"Start live location sharing"}</button><small className="connect-note">Background GPS depends on native app support and phone permissions. Browser/PWA tracking may pause when closed.</small></article>
+  <div className="connect-grid"><article><BatteryCharging/><small>YOUR BATTERY</small><b>{battery?battery.level+"%":"Unavailable"}</b><span>{battery?(battery.charging?"Charging":"On battery"):"Not exposed by this browser"}</span></article><article><BatteryCharging/><small>PARTNER BATTERY</small><b>{partnerDevice?.battery_level!=null?partnerDevice.battery_level+"%":"Unavailable"}</b><span>{partnerDevice?(partnerDevice.charging?"Charging":"On battery"):"Partner device has not shared status"}</span></article><article><Zap/><small>GPS SPEED</small><b>{speed!=null?speed+" km/h":"—"}</b><span>GPS estimate while tracking</span></article><article><Footprints/><small>ACTIVITY</small><b>Step counter</b><span>See your walking dashboard</span><Link to="/walking">Open steps</Link></article></div>
+  <article className="connect-card"><h2><ShieldCheck/> Safety check-ins</h2><p>Let your partner know you're okay or that you arrived safely.</p><div className="connect-buttons"><button onClick={()=>checkin("check_in")} disabled={busy}>I'm okay</button><button onClick={()=>checkin("safe_arrival")} disabled={busy}>Arrived safely</button><button className="connect-danger" onClick={()=>checkin("emergency")} disabled={busy}><Siren/> Need help</button></div>{checks.map(x=><div className="connect-row" key={x.id}><b>{x.user_id===user.id?"You":"Partner"} · {x.kind.replace("_"," ")}</b><small>{when(x.created_at)}</small></div>)}</article>
+  <article className="connect-card"><h2><History/> Location history</h2><p>Recorded only when sharing is enabled and the app is actively tracking.</p>{history.slice(0,12).map(x=><a className="connect-row" key={x.id} href={mapUrl(x)} target="_blank" rel="noreferrer"><span><b>{x.user_id===user.id?"You":"Partner"}</b><small>{when(x.recorded_at)}</small></span><small>{x.speed_kmh!=null?x.speed_kmh+" km/h":"GPS point"} ↗</small></a>)}{!history.length&&<p>No history yet.</p>}</article>
+  <article className="connect-card"><h2><Moon/> Sleep report</h2><p>Log sleep manually; Coupfie does not silently monitor sleep.</p><form className="connect-form" onSubmit={saveSleep}><label>Sleep time<input type="datetime-local" required value={start} onChange={e=>setStart(e.target.value)}/></label><label>Wake time<input type="datetime-local" required value={wake} onChange={e=>setWake(e.target.value)}/></label><label>Sleep quality<select value={quality} onChange={e=>setQuality(e.target.value)}><option value="poor">Poor</option><option value="okay">Okay</option><option value="good">Good</option><option value="great">Great</option></select></label><button className="connect-primary" disabled={busy}>Save sleep report</button></form>{sleep.map(x=><div className="connect-row" key={x.id}><b>{x.user_id===user.id?"Your sleep":"Partner sleep"} · {x.quality}</b><small>{when(x.sleep_start)} – {when(x.wake_time)}</small></div>)}</article>
+  <p className="connect-foot"><ShieldCheck/> Coupfie is not an emergency service. Battery, GPS and speed availability vary by phone. Sleep reports are self-reported.</p>
+ </section>
 }

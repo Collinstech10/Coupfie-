@@ -24,7 +24,8 @@
     "leaflet": "^1.9.4",
     "react-leaflet": "^4.2.1",
     "@capacitor-community/background-geolocation": "^1.2.25",
-    "@capacitor/local-notifications": "^7.0.3"
+    "@capacitor/local-notifications": "^7.0.3",
+    "@capacitor/device": "^7.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",

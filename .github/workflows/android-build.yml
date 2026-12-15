@@ -8,6 +8,10 @@ on:
       - "init"
       - "App.jsx"
       - "Call.jsx"
+      - "Location.jsx"
+      - "ConnectMap.jsx"
+      - "connect.css"
+      - "connect-map.css"
       - "CallErrorBoundary.jsx"
       - "call.css"
       - "Settings.jsx"
@@ -72,6 +76,9 @@ jobs:
           mkdir -p android/app
           cp google-services.json android/app/google-services.json
           node -e "const f=require('./android/app/google-services.json'); if(f.project_info.project_id!=='coupfie' || f.client?.[0]?.client_info?.android_client_info?.package_name!=='com.collinstech.coupfie') process.exit(1)"
+
+      - name: Declare Android background location permission
+        run: node scripts/configure-android-permissions.mjs
 
       - name: Sync Capacitor
         run: npx cap sync android

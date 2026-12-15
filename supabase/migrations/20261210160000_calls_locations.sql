@@ -24,14 +24,18 @@ create table if not exists public.locations (
 alter table public.call_signals enable row level security;
 alter table public.locations enable row level security;
 
-create policy if not exists "Couple members view call signals" on public.call_signals
+drop policy if exists "Couple members view call signals" on public.call_signals;
+create policy "Couple members view call signals" on public.call_signals
   for select to authenticated using (public.is_couple_member(couple_id));
-create policy if not exists "Members send call signals" on public.call_signals
+drop policy if exists "Members send call signals" on public.call_signals;
+create policy "Members send call signals" on public.call_signals
   for insert to authenticated with check (sender_id = auth.uid() and public.is_couple_member(couple_id));
 
-create policy if not exists "Members view locations" on public.locations
+drop policy if exists "Members view locations" on public.locations;
+create policy "Members view locations" on public.locations
   for select to authenticated using (public.is_couple_member(couple_id));
-create policy if not exists "Members manage own location" on public.locations
+drop policy if exists "Members manage own location" on public.locations;
+create policy "Members manage own location" on public.locations
   for all to authenticated
   using (user_id = auth.uid() and public.is_couple_member(couple_id))
   with check (user_id = auth.uid() and public.is_couple_member(couple_id));

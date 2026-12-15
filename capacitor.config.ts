@@ -5,11 +5,6 @@ const config: CapacitorConfig = {
   appName: "Coupfie",
   webDir: "dist",
   bundledWebRuntime: false,
-  plugins: {
-    PushNotifications: {
-      presentationOptions: ["badge", "sound", "alert"]
-    }
-  },
   android: {
     allowMixedContent: false,
     useLegacyBridge: true

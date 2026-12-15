@@ -11,7 +11,14 @@ const config: CapacitorConfig = {
     }
   },
   android: {
-    allowMixedContent: false
+    allowMixedContent: false,
+    useLegacyBridge: true
+  },
+  plugins: {
+    PushNotifications: {
+      presentationOptions: ["badge", "sound", "alert"]
+    },
+    CapacitorHttp: { enabled: true }
   }
 };
 

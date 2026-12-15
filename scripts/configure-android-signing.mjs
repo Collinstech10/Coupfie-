@@ -21,7 +21,7 @@ if (gradle.includes("coupfieReleaseSigning")) {
   console.log("Coupfie release signing is already configured.");
   process.exit(0);
 }
-const signing = \`
+const signing = `
     signingConfigs {
         coupfieReleaseSigning {
             storeFile file("coupfie-release.jks")
@@ -32,7 +32,7 @@ const signing = \`
     }
 \`;
 if (!/android\s*\{/.test(gradle)) throw new Error("Could not find Android Gradle configuration");
-gradle = gradle.replace(/android\s*\{/, (match) => match + signing);
+`;
 const releaseBlock = /release\s*\{/;
 if (!releaseBlock.test(gradle)) throw new Error("Could not find release buildType");
 gradle = gradle.replace(releaseBlock, (match) => match + "\n            signingConfig signingConfigs.coupfieReleaseSigning");

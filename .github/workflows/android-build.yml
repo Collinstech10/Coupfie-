@@ -112,6 +112,28 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: node scripts/configure-android-signing.mjs
 
+      - name: Verify release keystore and private key
+        if: ${{ steps.signing_check.outputs.enabled == 'true' }}
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          STORE="android/app/coupfie-release.jks"
+          keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          VERIFY="$RUNNER_TEMP/coupfie-key-check.p12"
+          trap 'rm -f "$VERIFY"' EXIT
+          keytool -importkeystore -noprompt \
+            -srckeystore "$STORE" \
+            -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -srcalias "$ANDROID_KEY_ALIAS" \
+            -srckeypass "$ANDROID_KEY_PASSWORD" \
+            -destkeystore "$VERIFY" \
+            -deststoretype PKCS12 \
+            -deststorepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
+          echo "Keystore, alias, and private-key password verified."
+
       - name: Build signed release APK and AAB
         if: ${{ steps.signing_check.outputs.enabled == 'true' }}
         env:

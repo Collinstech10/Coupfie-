@@ -38,3 +38,19 @@ Do not expose either Firebase service-account JSON or private key through Vite e
 ## Important
 
 The native listener module is intentionally not wired to an automatic permission prompt or a backend token endpoint yet. This avoids prompting users before they opt in and avoids storing device tokens insecurely. Complete the authenticated token endpoint and settings UI before enabling native push in production. Existing PWA Web Push remains unchanged.
+
+
+## Background location sharing (Coupfie Connect)
+
+The Android build includes `@capacitor-community/background-geolocation` (Capacitor 7-compatible) and starts a native location watcher only after the user taps **Start live location sharing** and confirms the disclosure.
+
+- Android shows a persistent notification while location sharing is active.
+- The app requests notification permission and foreground location permission.
+- Android 10+ may require the user to open App info → Permissions → Location → **Allow all the time**. The generated manifest declares `ACCESS_BACKGROUND_LOCATION`; the app must be rebuilt and reinstalled after this change.
+- The watcher reports location updates to the app, which writes them to the couple-scoped Supabase location tables. Native HTTP is enabled to reduce WebView background-network throttling.
+- The user can stop sharing from Coupfie Connect. If the OS kills the app or the user force-stops Coupfie, updates can stop; battery optimization and vendor-specific power management may also affect delivery.
+- The web/PWA version remains foreground-only; this background service is available in the native Android build.
+
+The Android build workflow generates the Capacitor project, adds the background-location and foreground-service permissions, syncs plugins, and uploads a debug APK artifact. Background location must be clearly disclosed and user-initiated; do not enable it silently or use it to track someone who has not opted in.
+
+Before public Play Store release, review Google's background location policy and provide the in-app prominent disclosure and review declaration required for the app's core use case.

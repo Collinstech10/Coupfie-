@@ -121,13 +121,10 @@ jobs:
         run: |
           set -euo pipefail
           STORE="android/app/coupfie-release.jks"
-          # Capture the standard listing once; this verifies the alias and entry type.
-          KEY_INFO="$(keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS")"
-          if [[ "$KEY_INFO" != *"PrivateKeyEntry"* ]]; then
-            echo "The configured alias is not a private-key entry."
-            exit 1
-          fi
-          echo "Keystore alias and private-key entry verified."
+          # Confirm the keystore opens and the configured alias exists.
+          # Gradle will verify that the private key can actually sign the release.
+          keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Keystore and alias verified."
 
       - name: Build signed release APK and AAB
         if: ${{ steps.signing_check.outputs.enabled == 'true' }}

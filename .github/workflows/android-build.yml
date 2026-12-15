@@ -122,17 +122,10 @@ jobs:
           set -euo pipefail
           STORE="android/app/coupfie-release.jks"
           keytool -list -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          VERIFY="$RUNNER_TEMP/coupfie-key-check.p12"
-          trap 'rm -f "$VERIFY"' EXIT
-          keytool -importkeystore -noprompt \
-            -srckeystore "$STORE" \
-            -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" \
-            -srcalias "$ANDROID_KEY_ALIAS" \
-            -srckeypass "$ANDROID_KEY_PASSWORD" \
-            -destkeystore "$VERIFY" \
-            -deststoretype PKCS12 \
-            -deststorepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null
-          echo "Keystore, alias, and private-key password verified."
+          # PKCS12 stores use the store password for the private-key entry.
+          # Confirm the alias and key entry; Gradle performs the actual signing check.
+          keytool -list -v -keystore "$STORE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -q "PrivateKeyEntry"
+          echo "Keystore alias and private-key entry verified."
 
       - name: Build signed release APK and AAB
         if: ${{ steps.signing_check.outputs.enabled == 'true' }}

@@ -255,3 +255,52 @@
 :root[data-theme="night"] .moments-monthly-message p{color:#c7b8c7}
 :root[data-theme="night"] .moments-monthly-message{background:#29222c;border-color:#594858;color:#f3eaf1}
 @media(max-width:520px){.moments-monthly-card{gap:10px;padding:14px}.moments-monthly-count{min-width:66px;font-size:24px}.moments-monthly-copy h3{font-size:17px}}
+
+
+/* Live anniversary countdown units */
+.moments-countdown-units{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  flex:1;
+  min-width:0;
+}
+.moments-countdown-unit{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  padding:11px 5px;
+  border:1px solid rgba(180,95,145,.16);
+  border-radius:12px;
+  background:rgba(255,255,255,.62);
+  text-align:center;
+}
+.moments-countdown-unit strong{
+  color:#a84680!important;
+  font-size:clamp(18px,4vw,25px);
+  line-height:1.1;
+  font-weight:900;
+  font-variant-numeric:tabular-nums;
+}
+.moments-countdown-unit small{
+  margin-top:5px;
+  color:#756875!important;
+  font-size:9px;
+  font-weight:750;
+}
+.moments-monthly-card .moments-countdown-units{width:100%}
+:root[data-theme="night"] .moments-countdown-unit{
+  background:#29222c;
+  border-color:#594858;
+}
+:root[data-theme="night"] .moments-countdown-unit strong{color:#f1b8d7!important}
+:root[data-theme="night"] .moments-countdown-unit small{color:#c7b8c7!important}
+@media(max-width:520px){
+  .moments-countdown-units{gap:5px}
+  .moments-countdown-unit{padding:10px 3px}
+  .moments-countdown-unit strong{font-size:19px}
+  .moments-countdown-unit small{font-size:8px}
+  .moments-monthly-card{flex-direction:column;align-items:stretch}
+}

@@ -125,7 +125,7 @@ export default function Home() {
     }
   }
 
-  const createdAt = couple.createdAt ? new Date(couple.createdAt) : today;
+  const createdAt = couple.anniversaryDate ? new Date(`${couple.anniversaryDate}T00:00:00`) : couple.createdAt ? new Date(couple.createdAt) : today;
   const elapsed = Math.floor((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(createdAt.getFullYear(), createdAt.getMonth(), createdAt.getDate())) / 86400000);
   const days = Math.max(1, elapsed + 1);
   const dateLabel = today.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }).toUpperCase();

@@ -233,3 +233,25 @@
   -webkit-text-fill-color:#f3eaf1!important;
   color-scheme:dark!important;
 }
+
+/* Monthly couple anniversary milestones */
+.moments-monthly-card{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;background:linear-gradient(125deg,#fae8f1,#eee9fb);color:#302737}
+.moments-monthly-count{min-width:82px;text-align:center;font-size:28px;font-weight:900;color:#a84680}
+.moments-monthly-count small{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#756875}
+.moments-monthly-copy{min-width:0}
+.moments-monthly-kicker{font-size:9px;letter-spacing:.14em;font-weight:900;color:#a34f80}
+.moments-monthly-copy h3{margin:5px 0;font-size:19px;color:#302737}
+.moments-monthly-copy p{margin:0;font-size:12px;color:#756875}
+.moments-monthly-message{margin-top:12px;padding:15px;border:1px solid #edd8e5;border-radius:15px;background:#fff8fc;color:#302737}
+.moments-monthly-message b{font-size:13px;color:#8f3f70}
+.moments-monthly-message p{margin:7px 0 0;font-size:12px;line-height:1.7;color:#756875}
+.moments-monthly-message button{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:10px 13px;border:0;border-radius:11px;background:#eab1d2;color:#311b2e;font-size:12px;font-weight:850}
+:root[data-theme="night"] .moments-monthly-card{background:linear-gradient(125deg,#493246,#3b3150);color:#f3eaf1}
+:root[data-theme="night"] .moments-monthly-count,
+:root[data-theme="night"] .moments-monthly-copy h3,
+:root[data-theme="night"] .moments-monthly-message b{color:#f1b8d7}
+:root[data-theme="night"] .moments-monthly-count small,
+:root[data-theme="night"] .moments-monthly-copy p,
+:root[data-theme="night"] .moments-monthly-message p{color:#c7b8c7}
+:root[data-theme="night"] .moments-monthly-message{background:#29222c;border-color:#594858;color:#f3eaf1}
+@media(max-width:520px){.moments-monthly-card{gap:10px;padding:14px}.moments-monthly-count{min-width:66px;font-size:24px}.moments-monthly-copy h3{font-size:17px}}

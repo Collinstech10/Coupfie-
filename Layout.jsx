@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Device } from "@capacitor/device";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Heart, LogOut, PhoneCall } from "lucide-react";
 import BottomNav from "./BottomNav";
@@ -41,6 +43,56 @@ export default function Layout() {
     window.addEventListener("coupfie:native-push-open", openFromNotification);
     return () => window.removeEventListener("coupfie:native-push-open", openFromNotification);
   }, [navigate]);
+
+  // Keep device status fresh across every signed-in screen, not only Coupfie Connect.
+  useEffect(() => {
+    if (!coupleId || !user?.id) return;
+    let active = true;
+    let timer;
+    let webBattery = null;
+
+    const syncDeviceStatus = async () => {
+      try {
+        let level = null;
+        let charging = false;
+        if (Capacitor.isNativePlatform()) {
+          const info = await Device.getBatteryInfo();
+          if (Number.isFinite(info.batteryLevel)) level = Math.round(info.batteryLevel * 100);
+          charging = Boolean(info.isCharging);
+        } else if (typeof navigator.getBattery === "function") {
+          webBattery = webBattery || await navigator.getBattery();
+          level = Math.round(webBattery.level * 100);
+          charging = Boolean(webBattery.charging);
+        }
+        if (!active || level === null) return;
+        const { error } = await requireSupabase().from("device_status").upsert({
+          user_id: user.id,
+          couple_id: coupleId,
+          battery_level: level,
+          charging,
+          is_online: true,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "user_id" });
+        if (error) console.warn("[Coupfie] Device status sync failed:", error.message);
+      } catch (error) {
+        console.warn("[Coupfie] Device battery status unavailable:", error?.message || error);
+      }
+    };
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncDeviceStatus();
+    };
+    syncDeviceStatus();
+    timer = window.setInterval(syncDeviceStatus, 30000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [coupleId, user?.id]);
 
   useEffect(() => {
     if (!coupleId || !user?.id) return;

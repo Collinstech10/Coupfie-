@@ -111,6 +111,14 @@ export const useStore = create(persist((set, get) => ({
   signOut: async () => {
     if (realtimeChannel) await requireSupabase().removeChannel(realtimeChannel);
     realtimeChannel = null;
+    // Revoke this device's FCM token before ending the authenticated session.
+    // A push cleanup failure must never prevent the user from signing out.
+    try {
+      const { disableNativePushForAccount } = await import("./native/pushNotifications");
+      await disableNativePushForAccount();
+    } catch (error) {
+      console.warn("[Coupfie] Could not revoke this device push token:", error?.message || error);
+    }
     await requireSupabase().auth.signOut();
     set({ user: null, session: null, coupleId: null, coupleCode: null, coupleOwnerId: null,
       syncReady: false, onboarded: false, messages: [], memories: [] });

@@ -128,17 +128,25 @@ export default function Call() {
         }
         peer.current = new RTCPeerConnection({ iceServers });
         stream.current.getTracks().forEach(track => peer.current.addTrack(track, stream.current));
+        const markConnected = () => {
+          setStatus("Connected");
+          db.from("call_sessions").update({ status: "connected" })
+            .eq("id", sessionId).in("status", ["ringing", "connecting"])
+            .then(({ error: statusError }) => {
+              if (statusError && alive.current) setError(statusError.message || "Call connected, but its status could not sync.");
+            });
+        };
         peer.current.ontrack = event => {
           if (remoteVideo.current) {
             remoteVideo.current.srcObject = event.streams[0] || new MediaStream([event.track]);
             remoteVideo.current.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
           }
-          setStatus("Connected");
+          markConnected();
         };
         peer.current.onconnectionstatechange = () => {
           const state = peer.current?.connectionState;
           if (state === "connected") {
-            setStatus("Connected");
+            markConnected();
             if (!timer) timer = setInterval(() => setSeconds(value => value + 1), 1000);
           } else if (state === "connecting") setStatus(role.current === "caller" ? "Answered · connecting…" : "Connecting securely…");
           else if (state === "disconnected") setStatus("Reconnecting…");

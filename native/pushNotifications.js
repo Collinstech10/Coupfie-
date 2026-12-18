@@ -2,6 +2,7 @@ import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 
 let initialized = false;
+const TOKEN_STORAGE_KEY = "coupfie-fcm-token";
 
 /** Register native event handlers without showing a permission prompt. */
 export async function initializeNativePushListeners() {
@@ -21,6 +22,7 @@ export async function initializeNativePushListeners() {
   }
 
   await PushNotifications.addListener("registration", ({ value }) => {
+    if (typeof value === "string" && value.length > 20) localStorage.setItem(TOKEN_STORAGE_KEY, value);
     window.dispatchEvent(new CustomEvent("coupfie:native-push-token", {
       detail: { token: value, platform: Capacitor.getPlatform() }
     }));
@@ -57,10 +59,14 @@ export async function requestNativePushPermission() {
 }
 
 export async function disableNativePushForAccount() {
+  if (!Capacitor.isNativePlatform()) return;
   const { requireSupabase } = await import("../supabase");
+  const token = localStorage.getItem(TOKEN_STORAGE_KEY) || "";
+  if (!token) throw new Error("This device token is unavailable. Enable notifications again before disabling them.");
   const { error } = await requireSupabase().functions.invoke("fcm-device", {
     method: "DELETE",
-    body: {}
+    body: { token }
   });
   if (error) throw error;
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
 }

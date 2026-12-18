@@ -16,6 +16,8 @@ on:
       - "CallErrorBoundary.jsx"
       - "call.css"
       - "Settings.jsx"
+      - "useStore.js"
+      - "Walking.jsx"
       - "Layout.jsx"
       - "push.js"
       - "supabase/functions/**"
@@ -36,6 +38,11 @@ on:
       - "Call.jsx"
       - "CallErrorBoundary.jsx"
       - "call.css"
+      - "Settings.jsx"
+      - "Location.jsx"
+      - "Walking.jsx"
+      - "useStore.js"
+      - "supabase/functions/**"
       - "native/**"
       - "capacitor.config.ts"
       - "package.json"
@@ -113,6 +120,8 @@ jobs:
         run: node scripts/configure-android-signing.mjs
 
       - name: Verify release keystore and private key
+        id: verify_signing
+        continue-on-error: true
         if: ${{ steps.signing_check.outputs.enabled == 'true' }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -140,7 +149,7 @@ jobs:
           echo "Keystore and alias verified."
 
       - name: Build signed release APK and AAB
-        if: ${{ steps.signing_check.outputs.enabled == 'true' }}
+        if: ${{ steps.signing_check.outputs.enabled == 'true' && steps.verify_signing.outcome == 'success' }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -149,7 +158,7 @@ jobs:
         run: ./gradlew --no-daemon assembleRelease bundleRelease
 
       - name: Upload signed release APK and AAB
-        if: ${{ steps.signing_check.outputs.enabled == 'true' }}
+        if: ${{ steps.signing_check.outputs.enabled == 'true' && steps.verify_signing.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: coupfie-android-release

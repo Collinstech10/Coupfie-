@@ -38,6 +38,27 @@ const mondayOf = date => {
   result.setDate(result.getDate() - ((result.getDay() + 6) % 7));
   return dateString(result);
 };
+const monthDate = (start, offset) => {
+  const targetMonth = start.getMonth() + offset;
+  const lastDay = new Date(start.getFullYear(), targetMonth + 1, 0).getDate();
+  return new Date(start.getFullYear(), targetMonth, Math.min(start.getDate(), lastDay));
+};
+const nextMonthlyMilestone = value => {
+  const start = toLocalDate(value);
+  if (!start) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (today < start) return null;
+  let months = Math.max(1, (today.getFullYear() - start.getFullYear()) * 12 + today.getMonth() - start.getMonth());
+  let date = monthDate(start, months);
+  if (date < today) {
+    months += 1;
+    date = monthDate(start, months);
+  }
+  const days = Math.round((date - today) / 86400000);
+  const label = months === 1 ? "1 Month Together" : months === 12 ? "1 Year Together" : months > 12 && months % 12 === 0 ? `${months / 12} Years Together` : `${months} Months Together`;
+  return { months, date, days, label };
+};
 const nextAnnual = value => {
   const original = toLocalDate(value);
   if (!original) return null;
@@ -118,6 +139,7 @@ export default function Moments() {
   }, [anniversary, myBirthday, partnerBirthday, couple.myName, couple.partnerName]);
 
   const daysTogether = anniversary ? Math.max(1, Math.floor((new Date().setHours(0,0,0,0) - toLocalDate(anniversary).getTime()) / 86400000) + 1) : null;
+  const monthlyMilestone = anniversary ? nextMonthlyMilestone(anniversary) : null;
   const cycle = Number(cycleDays) === 3 ? 3 : 7;
   const cycleIndex = Math.floor(Date.now() / 86400000 / cycle) % activities.length;
   const featured = activities[cycleIndex];
@@ -174,6 +196,21 @@ export default function Moments() {
     } finally { setSavingAnswer(false); }
   }
 
+  async function shareMonthlyMilestone(milestone) {
+    const names = `${couple.nameA || "You"} & ${couple.nameB || "your love"}`;
+    const title = `Happy ${milestone.label}, ${names}! 💗`;
+    const text = milestone.months === 1
+      ? `One month together. One month of little moments, big feelings, learning each other and choosing us. Here's to more laughter, patience, soft moments and memories. Happy 1 month to us! ❤️\\n\\nMade with love on Coupfie.`
+      : `Happy ${milestone.label}, ${names}! Another beautiful chapter, another reason to celebrate choosing each other. Here's to the memories we've made and all the ones still waiting for us. ❤️\\n\\nMade with love on Coupfie.`;
+    try {
+      if (navigator.share) await navigator.share({ title, text });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); setMessage("Your anniversary message is copied and ready to share."); }
+      else setMessage(text);
+    } catch (cause) {
+      if (cause?.name !== "AbortError") setError("Couldn't open the share sheet. Try again.");
+    }
+  }
+
   async function shareActivity() {
     const title = `${featured.title} · A Coupfie date idea`;
     const text = `${featured.title}\n${featured.detail}\n\nMake a little moment together. ❤️\n\nMade with Coupfie.`;
@@ -228,6 +265,20 @@ export default function Moments() {
       {celebration?.days === 0 && <div className="moments-prayer"><b>{celebration.type === "anniversary" ? "A little prayer for you two" : "A birthday blessing"}</b><p>{celebration.type === "anniversary" ? "May your love keep growing in patience, kindness, peace and joy. May you keep choosing each other through every season. Amen. ❤️" : "May this new year bring peace, good health, wisdom, open doors and many beautiful memories. Amen. 🎂"}</p><p className="moments-fun-question">Now, what are you both doing for fun today?</p></div>}
     </section>
 
+    {monthlyMilestone && <section className="moments-section moments-monthly">
+      <div className="moments-section-head"><div><span className="eyebrow">EVERY MONTH IS A LITTLE MILESTONE</span><h2>Your monthly anniversary</h2></div><Heart fill="currentColor"/></div>
+      <div className="moments-monthly-card">
+        <div className="moments-monthly-count">{monthlyMilestone.days === 0 ? "Today!" : monthlyMilestone.days}<small>{monthlyMilestone.days === 0 ? "Your special day" : monthlyMilestone.days === 1 ? "day to go" : "days to go"}</small></div>
+        <div className="moments-monthly-copy"><span className="moments-monthly-kicker">MILESTONE {monthlyMilestone.months}</span><h3>{monthlyMilestone.label}</h3><p>{prettyDate(monthlyMilestone.date)}</p></div>
+      </div>
+      <div className="moments-monthly-message">
+        <b>{monthlyMilestone.days === 0 ? `Happy ${monthlyMilestone.label.toLowerCase()}! 💗` : "Another little chapter is on its way. 💗"}</b>
+        <p>{monthlyMilestone.months === 1
+          ? "One month of little conversations, laughter, learning each other and choosing to show up. Celebrate your first month with a note, a photo and one promise for the month ahead."
+          : "Every month is another page in your story. Take a moment to remember a favourite memory, say what you appreciate and make one new plan together."}</p>
+        {monthlyMilestone.days === 0 && <button type="button" onClick={() => shareMonthlyMilestone(monthlyMilestone)}>Share our milestone <Send size={15}/></button>}
+      </div>
+    </section>}
     <section className="moments-section">
       <div className="moments-section-head"><div><span className="eyebrow">YOUR IMPORTANT DATES</span><h2>Keep them close</h2></div><Cake/></div>
       <form className="moments-date-form" onSubmit={saveDates}>

@@ -39,9 +39,11 @@ Deno.serve(async (req: Request) => {
 
   if (req.method === "DELETE") {
     let token = "";
-    try { token = String((await req.json()).token ?? ""); } catch { /* empty body */ }
-    let query = admin.from("fcm_device_tokens").delete().eq("user_id", user.id);
-    if (token) query = query.eq("token", token);
+    try { token = String((await req.json()).token ?? "").trim(); } catch { /* invalid body */ }
+    if (token.length < 20 || token.length > 4096) {
+      return Response.json({ error: "A valid device token is required" }, { status: 400, headers: cors });
+    }
+    const query = admin.from("fcm_device_tokens").delete().eq("user_id", user.id).eq("token", token);
     const { error } = await query;
     if (error) return Response.json({ error: "Could not remove device token" }, { status: 500, headers: cors });
     return Response.json({ ok: true }, { headers: cors });

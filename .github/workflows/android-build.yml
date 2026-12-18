@@ -1,5 +1,5 @@
 name: Build Coupfie Android APK
-# Re-run after fixing release signing script syntax.
+# Android release verification covers app, native push, calls, moments, and Supabase migration changes.
 
 on:
   workflow_dispatch:

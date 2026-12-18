@@ -77,6 +77,26 @@ const nextAnnual = value => {
 };
 const daysUntil = date => Math.round((date - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
 const prettyDate = date => date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const countdownParts = (date, now) => {
+  const target = new Date(date);
+  target.setHours(0, 0, 0, 0);
+  const total = Math.max(0, target.getTime() - now);
+  return {
+    days: Math.floor(total / 86400000),
+    hours: Math.floor((total % 86400000) / 3600000),
+    minutes: Math.floor((total % 3600000) / 60000),
+    seconds: Math.floor((total % 60000) / 1000)
+  };
+};
+const CountdownUnits = ({ date, now }) => {
+  const parts = countdownParts(date, now);
+  const accessible = parts.days + " days, " + parts.hours + " hours, " + parts.minutes + " minutes and " + parts.seconds + " seconds remaining";
+  return <div className="moments-countdown-units" aria-label={accessible}>
+    {[[parts.days, "Days"], [parts.hours, "Hours"], [parts.minutes, "Minutes"], [parts.seconds, "Seconds"]].map(([value, label]) =>
+      <div className="moments-countdown-unit" key={label}><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div>
+    )}
+  </div>;
+};
 
 export default function Moments() {
   const couple = useStore(s => s.couple || {});
@@ -96,6 +116,12 @@ export default function Moments() {
   const [answer, setAnswer] = useState("");
   const [savingAnswer, setSavingAnswer] = useState(false);
   const [checkinError, setCheckinError] = useState("");
+  const [clock, setClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     setAnniversary(couple.anniversaryDate || "");
@@ -258,7 +284,7 @@ export default function Moments() {
     <section className="moments-section moments-next">
       <div className="moments-section-head"><div><span className="eyebrow">COMING UP</span><h2>Save the dates</h2></div><CalendarDays/></div>
       {celebration ? <div className="moments-countdown">
-        <div className="moments-count-number">{celebration.days === 0 ? "Today!" : celebration.days}<small>{celebration.days === 0 ? "It's your moment" : celebration.days === 1 ? "day to go" : "days to go"}</small></div>
+        <CountdownUnits date={celebration.date} now={clock}/>
         <div className="moments-count-copy"><b>{celebration.label}</b><span>{prettyDate(celebration.date)}</span><small>{celebration.type === "anniversary" ? "Another chapter in your story." : "Make their day feel extra special."}</small></div>
         <button type="button" className="moments-share" onClick={() => shareMoment(celebration)}><Send size={16}/> Share</button>
       </div> : <div className="moments-empty"><Sparkles/><div><b>Your next special day starts here.</b><span>Add your anniversary and birthdays below to unlock countdowns and celebrations.</span></div></div>}
@@ -268,7 +294,7 @@ export default function Moments() {
     {monthlyMilestone && <section className="moments-section moments-monthly">
       <div className="moments-section-head"><div><span className="eyebrow">EVERY MONTH IS A LITTLE MILESTONE</span><h2>Your monthly anniversary</h2></div><Heart fill="currentColor"/></div>
       <div className="moments-monthly-card">
-        <div className="moments-monthly-count">{monthlyMilestone.days === 0 ? "Today!" : monthlyMilestone.days}<small>{monthlyMilestone.days === 0 ? "Your special day" : monthlyMilestone.days === 1 ? "day to go" : "days to go"}</small></div>
+        <CountdownUnits date={monthlyMilestone.date} now={clock}/>
         <div className="moments-monthly-copy"><span className="moments-monthly-kicker">MILESTONE {monthlyMilestone.months}</span><h3>{monthlyMilestone.label}</h3><p>{prettyDate(monthlyMilestone.date)}</p></div>
       </div>
       <div className="moments-monthly-message">

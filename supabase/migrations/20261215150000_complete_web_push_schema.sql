@@ -9,6 +9,8 @@ create table if not exists public.push_subscriptions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.push_subscriptions
+  add column if not exists updated_at timestamptz not null default now();
 create index if not exists push_subscriptions_user_id_idx
   on public.push_subscriptions(user_id);
 alter table public.push_subscriptions enable row level security;
@@ -19,7 +21,9 @@ create policy "Users manage own push subscriptions"
   with check (user_id = auth.uid());
 grant select, insert, update, delete on public.push_subscriptions to authenticated;
 
-create or replace function public.save_push_subscription(
+drop function if exists public.save_push_subscription(text, text, text, text);
+
+create function public.save_push_subscription(
   p_endpoint text,
   p_p256dh text,
   p_auth text,

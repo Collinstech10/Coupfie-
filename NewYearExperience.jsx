@@ -42,6 +42,8 @@ export default function NewYearExperience() {
   const messages = useStore(s => s.messages || []);
   const memories = useStore(s => s.memories || []);
   const couple = useStore(s => s.couple || {});
+  const coupleId = useStore(s => s.coupleId);
+  const session = useStore(s => s.session);
   const [now, setNow] = useState(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [showWrap, setShowWrap] = useState(false);
@@ -71,7 +73,6 @@ export default function NewYearExperience() {
     if (!isNewYear || celebrated) return;
     setCelebrated(true);
     setShowFireworks(true);
-    if (soundEnabled) playCelebration();
     const timer = window.setTimeout(() => setShowFireworks(false), 12000);
     return () => window.clearTimeout(timer);
   }, [isNewYear, celebrated, soundEnabled]);
@@ -92,6 +93,8 @@ export default function NewYearExperience() {
       return next;
     });
   };
+
+  if (!session || !coupleId) return null;
 
   return <>
     <aside className={`ny-widget ${isNewYear ? "ny-widget-live" : ""}`} aria-label="Coupfie New Year countdown">

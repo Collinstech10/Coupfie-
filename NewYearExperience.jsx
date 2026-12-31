@@ -71,6 +71,15 @@ export default function NewYearExperience() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.classList.toggle("ny-2027-active", isNewYear);
+    document.body.classList.toggle("ny-2027-active", isNewYear);
+    return () => {
+      document.documentElement.classList.remove("ny-2027-active");
+      document.body.classList.remove("ny-2027-active");
+    };
+  }, [isNewYear]);
+
+  useEffect(() => {
     if (!isNewYear || celebrated) return;
     setCelebrated(true);
     setShowFireworks(true);
@@ -104,7 +113,7 @@ export default function NewYearExperience() {
       {!isNewYear && <div className="ny-countdown">{Object.entries(countdown).map(([label, value]) => <div key={label}><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div>)}</div>}
       <div className="ny-widget-actions"><button type="button" onClick={() => setShowWrap(true)}><Heart size={14} fill="currentColor"/> Our 2026 Wrapped</button><span>{isNewYear ? "Here's to us in 2027" : "A new year, together"}</span></div>
     </aside>
-    {showFireworks && <div className="ny-fireworks" aria-hidden="true"><div className="ny-burst burst-one"/> <div className="ny-burst burst-two"/> <div className="ny-burst burst-three"/><div className="ny-confetti">{Array.from({length:48},(_,i)=><i key={i} style={{"--i":i,"--x":(i*37)%100+"%","--delay":(i%9)*-.17+"s"}}/>)}</div><div className="ny-celebration-copy"><span>♡</span><b>HAPPY NEW YEAR!</b><small>Two hearts. One more beautiful year.</small><button type="button" onClick={()=>setShowFireworks(false)}>Close celebration</button></div></div>}
+    {showFireworks && <div className="ny-fireworks" aria-hidden="true"><div className="ny-burst burst-one"/> <div className="ny-burst burst-two"/> <div className="ny-burst burst-three"/><div className="ny-confetti">{Array.from({length:48},(_,i)=><i key={i} style={{"--i":i,"--x":(i*37)%100+"%","--delay":(i%9)*-.17+"s"}}/>)}</div><div className="ny-celebration-copy"><span>♡</span><b>HAPPY NEW YEAR!</b><strong className="ny-year-mark">2027</strong><small>Two hearts. One more beautiful year.</small><p className="ny-couple-prayer">May this new year bring every couple deeper love, patience, understanding and peace. May your homes be filled with joy, your hearts stay kind, and your bond grow stronger through every season. May you keep choosing each other, celebrating the little things, and creating memories worth keeping. May 2027 be full of answered prayers, good health, progress and beautiful surprises. Amen. ❤️</p><button type="button" onClick={()=>setShowFireworks(false)}>Continue to 2027</button></div></div>}
     {showWrap && <div className="ny-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ny-wrap-title">
       <section className="ny-wrap-card"><button className="ny-close" type="button" onClick={()=>setShowWrap(false)} aria-label="Close"><X/></button>
         <div className="ny-wrap-kicker"><Sparkles size={15}/> YOUR YEAR IN LOVE</div>

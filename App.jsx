@@ -17,6 +17,7 @@ import Secrets from "./Secrets";
 import Walking from "./Walking";
 import { useStore } from "./useStore";
 import ChristmasSeason from "./ChristmasSeason";
+import NewYearExperience from "./NewYearExperience";
 import Moments from "./Moments";
 import Together from "./Together";
 import CoupleSuite from "./CoupleSuite";
@@ -34,7 +35,7 @@ function EntryRedirect() {
 }
 
 export default function App() {
-  return <AuthGate><BrowserRouter><ChristmasSeason /><Routes>
+  return <AuthGate><BrowserRouter><ChristmasSeason /><NewYearExperience /><Routes>
     <Route element={<Layout />}>
       <Route path="/" element={<EntryRedirect />} />
       <Route path="/welcome" element={<EntryRedirect />} />

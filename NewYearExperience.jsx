@@ -50,6 +50,7 @@ export default function NewYearExperience() {
   const [celebrated, setCelebrated] = useState(false);
   const [showFireworks, setShowFireworks] = useState(false);
   const previous = useRef(Date.now());
+  const lastSpoken = useRef(null);
   const countdown = parts(target.getTime() - now);
   const isNewYear = now >= target.getTime();
 
@@ -89,7 +90,7 @@ export default function NewYearExperience() {
   const enableSound = () => {
     setSoundEnabled(value => {
       const next = !value;
-      if (next && isNewYear) playCelebration();
+      if (next && isNewYear) playCelebration();\n      if (!next && "speechSynthesis" in window) window.speechSynthesis.cancel();
       return next;
     });
   };
@@ -98,7 +99,7 @@ export default function NewYearExperience() {
 
   return <>
     <aside className={`ny-widget ${isNewYear ? "ny-widget-live" : ""}`} aria-label="Coupfie New Year countdown">
-      <div className="ny-widget-top"><span><Sparkles size={14}/> COUPFIE NEW YEAR</span><button type="button" onClick={enableSound} aria-label={soundEnabled ? "Mute celebration sound" : "Enable celebration sound"}>{soundEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>}</button></div>
+      <div className="ny-widget-top"><span><Sparkles size={14}/> COUPFIE NEW YEAR</span><button type="button" onClick={enableSound} aria-label={soundEnabled ? "Mute spoken countdown and celebration" : "Enable spoken countdown and celebration"} title={soundEnabled ? "Mute countdown voice" : "Enable countdown voice"}>{soundEnabled ? <Volume2 size={16}/> : <VolumeX size={16}/>}</button></div>
       <div className="ny-widget-title">{isNewYear ? "Happy New Year, lovebirds! ✨" : "Our next chapter begins in…"}</div>
       {!isNewYear && <div className="ny-countdown">{Object.entries(countdown).map(([label, value]) => <div key={label}><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div>)}</div>}
       <div className="ny-widget-actions"><button type="button" onClick={() => setShowWrap(true)}><Heart size={14} fill="currentColor"/> Our 2026 Wrapped</button><span>{isNewYear ? "Here's to us in 2027" : "A new year, together"}</span></div>

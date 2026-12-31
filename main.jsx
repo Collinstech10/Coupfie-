@@ -13,7 +13,6 @@ import "./page-polish.css";
 import "./pair-polish.css";
 import "./games-secrets.css";
 import "./premium-ui.css";
-import "./christmas-season.css";
 import "./moments.css";
 
 window.addEventListener("beforeinstallprompt", event => {

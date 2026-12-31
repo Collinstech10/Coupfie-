@@ -99,7 +99,8 @@ export default function NewYearExperience() {
   const enableSound = () => {
     setSoundEnabled(value => {
       const next = !value;
-      if (next && isNewYear) playCelebration();\n      if (!next && "speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (next && isNewYear) playCelebration();
+      if (!next && "speechSynthesis" in window) window.speechSynthesis.cancel();
       return next;
     });
   };

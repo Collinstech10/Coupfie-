@@ -38,7 +38,7 @@ export default function Home() {
   const [promptLoading, setPromptLoading] = useState(true);
   const [promptBusy, setPromptBusy] = useState(false);
   const [promptError, setPromptError] = useState("");
-  const [christmasIdeaIndex, setChristmasIdeaIndex] = useState(0);
+  const [newYearIdeaIndex, setNewYearIdeaIndex] = useState(0);
   const christmasDays = Math.max(0, Math.ceil((new Date(today.getFullYear(), 11, 25) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000));
 
   useEffect(() => {

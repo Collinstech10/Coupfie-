@@ -4,12 +4,12 @@ import { ArrowUpRight, Heart, MessageCircle, Phone, Gamepad2, MapPin, Images, Sp
 import { useStore } from "./useStore";
 import { requireSupabase } from "./supabase";
 
-const christmasIdeas = [
-  "Make hot chocolate together, put on your favourite Christmas film and keep your phones away.",
-  "Dress up a little and have a cosy Christmas dinner date at home.",
-  "Take a night walk to admire Christmas lights and take a couple photo.",
-  "Exchange tiny surprise gifts with a handwritten love note.",
-  "Create a playlist of songs that remind you of each other and slow-dance to one."
+const newYearIdeas = [
+  "Plan one new experience you both want to try this year, then put a date on the calendar.",
+  "Write three things you appreciate about each other and read them out loud.",
+  "Create a shared 2027 playlist with songs for every kind of day.",
+  "Choose one little tradition you want to make yours this year.",
+  "Take a photo together today and write a note to open on the last day of 2027."
 ];
 
 const promptQuestions = [
@@ -143,12 +143,11 @@ export default function Home() {
         <span>{couple.avatarA}</span><span>{couple.avatarB}</span>
       </div>
     </section>
-    <section className="christmas-card" aria-label="Coupfie Christmas season">
-      <div className="christmas-card-top"><span className="christmas-kicker">✦ COUPFIE CHRISTMAS ✦</span><span className="christmas-countdown">{christmasDays === 0 ? "Merry Christmas! 🎄" : christmasDays + " days to Christmas"}</span></div>
-      <h2>A little more magic, just for two. 🎄</h2>
-      <p>Make this season yours with sweet moments, tiny surprises and memories you will keep.</p>
-      <button type="button" className="christmas-reveal" onClick={() => setChristmasIdeaIndex(index => (index + 1) % christmasIdeas.length)}><span className="christmas-spark">✧</span> Reveal a Christmas date idea <span aria-hidden="true">↗</span></button>
-      <div className="christmas-idea" aria-live="polite"><b>YOUR LITTLE CHRISTMAS PLAN</b>{christmasIdeas[christmasIdeaIndex]}</div>
+    <section className="new-year-card" aria-label="Your 2027 together">
+      <div className="new-year-card-top"><span className="new-year-kicker"><Sparkles size={13}/> A NEW CHAPTER, TOGETHER</span><span className="new-year-year">2027</span></div>
+      <div className="new-year-card-copy"><span className="new-year-heart" aria-hidden="true">♡</span><h2>Make this year yours.</h2><p>More little moments, more brave dreams, and more reasons to choose each other.</p></div>
+      <button type="button" className="new-year-reveal" onClick={() => setNewYearIdeaIndex(index => (index + 1) % newYearIdeas.length)}><span>✧</span> Find a little date idea <ArrowUpRight size={16}/></button>
+      <div className="new-year-idea" aria-live="polite"><b>A LITTLE PLAN FOR TWO</b><span>{newYearIdeas[newYearIdeaIndex]}</span></div>
     </section>
     <section className="together-card together-card-v2">
       <div className="together-top"><span className="pill pill-light"><Heart size={13} fill="currentColor" /> YOUR STORY</span><span className="story-sparkle" aria-hidden="true">✦</span></div>
